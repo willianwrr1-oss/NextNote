@@ -44,6 +44,10 @@
     takePending: function () { return isApp() ? call('takePending') : Promise.resolve(null); },
     setBars: function (bg, darkIcons) { return isApp() ? call('setBars', { bg: bg, darkIcons: !!darkIcons }).catch(function () {}) : Promise.resolve(); },
     openUrl: function (url) { if (isApp()) return call('openUrl', { url: url }); G.open(url, '_blank'); return Promise.resolve(); },
+    /* reconhecimento de voz do Android */
+    speechStart: function (lang) { return call('speechStart', { lang: lang || 'pt-BR' }); },
+    speechStop: function () { return call('speechStop'); },
+    speechOn: function (ev, fn) { var P = plug(); return P && P.addListener ? P.addListener(ev, fn) : null; },
     onLaunch: function (fn) { var P = plug(); if (P && P.addListener) P.addListener('launch', fn); }
   };
   G.Native = N;

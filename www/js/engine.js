@@ -720,6 +720,27 @@
       }
       renderBase(); emit('textedit', false);
     }
+    /* ---------- ditado: coloca o texto na página ---------- */
+    self.insertText = function (txt) {
+      txt = String(txt || '').replace(/\s+$/, '');
+      if (!txt) return null;
+      if (editing) { // há uma caixa de texto aberta: acrescenta no cursor
+        var a = ta.selectionStart, b = ta.selectionEnd, pre = ta.value.slice(0, a), sp = pre && !/\s$/.test(pre) && !/^\s/.test(txt) ? ' ' : '';
+        ta.setRangeText(sp + txt, a, b, 'end'); fitTA(); return 'edit';
+      }
+      var objs = sel ? objsByIds(sel.ids) : [];
+      if (objs.length === 1 && objs[0].t === 'tx') { // uma caixa selecionada: acrescenta ao final dela
+        var o = objs[0], before = clone(o);
+        o.txt = o.txt + (/\s$/.test(o.txt) || /^\n/.test(txt) ? '' : ' ') + txt;
+        R.invalidate(o); commit({ mod: [{ id: o.id, b: before, a: clone(o) }] }); renderBase(); self.reveal(o); return 'append';
+      }
+      var c = cfg.text, m = 48, top = Math.max(m, (40 - view.ty) / view.s + 30);
+      var n = { id: uid(), t: 'tx', x: m, y: top, w: page.w - 2 * m, txt: txt, fs: c.fs, c: c.c, ff: c.ff, b: !!c.b, i: !!c.i };
+      R.invalidate(n); page.objs.push(n); commit({ add: [{ o: n, i: page.objs.length - 1 }] }); renderBase();
+      var bb = R.bboxOf(n); n.h = n.h || (bb ? bb.y1 - bb.y0 : 60);
+      self.reveal({ x: n.x, y: n.y, w: n.w, h: Math.min(n.h, H / view.s * 0.6) });
+      return 'new';
+    };
     self.endText = function () { endText(); };
 
     /* ---------- imagem ---------- */

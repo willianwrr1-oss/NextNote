@@ -13,7 +13,14 @@ import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import java.util.ArrayList;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.Window;
@@ -46,7 +53,10 @@ import java.nio.charset.StandardCharsets;
 /** Ponte entre o app web e os recursos do Android: backup, arquivos, alarmes, widgets e barras. */
 @CapacitorPlugin(
         name = "NotesNative",
-        permissions = {@Permission(alias = "notif", strings = {Manifest.permission.POST_NOTIFICATIONS})}
+        permissions = {
+                @Permission(alias = "notif", strings = {Manifest.permission.POST_NOTIFICATIONS}),
+                @Permission(alias = "mic", strings = {Manifest.permission.RECORD_AUDIO})
+        }
 )
 public class NotesPlugin extends Plugin {
     private JSONObject firstLaunch;
@@ -340,6 +350,169 @@ public class NotesPlugin extends Plugin {
         }
         m.requestPinAppWidget(new ComponentName(getContext(), cls), null, null);
         call.resolve();
+    }
+
+
+    // ------------------------------------------------------------------ ditado por voz (reconhecimento do Android, em português)
+    private SpeechRecognizer sr;
+    private Intent speechIntent;
+    private boolean speechOn;
+    private int speechErrors;
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    @PluginMethod
+    public void speechStart(PluginCall call) {
+        if (getPermissionState("mic") != com.getcapacitor.PermissionState.GRANTED) {
+            requestPermissionForAlias("mic", call, "micResult");
+            return;
+        }
+        beginSpeech(call);
+    }
+
+    @PermissionCallback
+    private void micResult(PluginCall call) {
+        if (getPermissionState("mic") == com.getcapacitor.PermissionState.GRANTED) beginSpeech(call);
+        else call.reject("Permita o microfone nas configurações do Android para ditar");
+    }
+
+    private void beginSpeech(PluginCall call) {
+        if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
+            call.reject("Este aparelho não tem reconhecimento de voz. Instale ou ative o app Google");
+            return;
+        }
+        speechOn = true;
+        speechErrors = 0;
+        getActivity().runOnUiThread(() -> {
+            makeRecognizer();
+            listenNow();
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void speechStop(PluginCall call) {
+        speechOn = false;
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (sr != null) sr.stopListening();
+            } catch (Exception ignored) {
+            }
+            main.postDelayed(this::killRecognizer, 1500);
+        });
+        call.resolve();
+    }
+
+    private void killRecognizer() {
+        if (speechOn) return;
+        try {
+            if (sr != null) {
+                sr.cancel();
+                sr.destroy();
+            }
+        } catch (Exception ignored) {
+        }
+        sr = null;
+        notifyListeners("speechState", new JSObject().put("on", false));
+    }
+
+    private void makeRecognizer() {
+        try {
+            if (sr != null) sr.destroy();
+        } catch (Exception ignored) {
+        }
+        sr = SpeechRecognizer.createSpeechRecognizer(getContext());
+        speechIntent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
+        speechIntent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "pt-BR");
+        speechIntent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        speechIntent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        speechIntent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
+        speechIntent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L);
+        speechIntent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
+        sr.setRecognitionListener(new RecognitionListener() {
+            @Override
+            public void onReadyForSpeech(Bundle p) {
+                notifyListeners("speechState", new JSObject().put("on", true));
+            }
+
+            @Override
+            public void onBeginningOfSpeech() {}
+
+            @Override
+            public void onRmsChanged(float v) {}
+
+            @Override
+            public void onBufferReceived(byte[] b) {}
+
+            @Override
+            public void onEndOfSpeech() {}
+
+            @Override
+            public void onPartialResults(Bundle b) {
+                ArrayList<String> l = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (l != null && !l.isEmpty()) notifyListeners("speechPartial", new JSObject().put("text", l.get(0)));
+            }
+
+            @Override
+            public void onResults(Bundle b) {
+                speechErrors = 0;
+                ArrayList<String> l = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (l != null && !l.isEmpty()) notifyListeners("speechFinal", new JSObject().put("text", l.get(0)));
+                if (speechOn) main.postDelayed(NotesPlugin.this::listenNow, 120);
+                else killRecognizer();
+            }
+
+            @Override
+            public void onError(int code) {
+                if (!speechOn) {
+                    killRecognizer();
+                    return;
+                }
+                if (code == SpeechRecognizer.ERROR_NO_MATCH || code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                    main.postDelayed(NotesPlugin.this::listenNow, 150);
+                } else if (code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                    main.postDelayed(() -> {
+                        makeRecognizer();
+                        listenNow();
+                    }, 600);
+                } else if (code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                    speechOn = false;
+                    notifyListeners("speechError", new JSObject().put("message", "Permita o microfone nas configurações do Android"));
+                    killRecognizer();
+                } else if (++speechErrors > 4) {
+                    speechOn = false;
+                    notifyListeners("speechError", new JSObject().put("message", "O reconhecimento de voz parou (código " + code + "). Confira a internet ou o pacote de português do Google"));
+                    killRecognizer();
+                } else {
+                    main.postDelayed(() -> {
+                        makeRecognizer();
+                        listenNow();
+                    }, 700);
+                }
+            }
+
+            @Override
+            public void onEvent(int t, Bundle b) {}
+        });
+    }
+
+    private void listenNow() {
+        if (!speechOn || sr == null) return;
+        try {
+            sr.startListening(speechIntent);
+        } catch (Exception e) {
+            notifyListeners("speechError", new JSObject().put("message", "Não foi possível iniciar o microfone"));
+        }
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        speechOn = false;
+        try {
+            if (sr != null) sr.destroy();
+        } catch (Exception ignored) {
+        }
     }
 
     // ------------------------------------------------------------------ barras do sistema

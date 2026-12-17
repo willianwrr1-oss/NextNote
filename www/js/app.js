@@ -267,9 +267,9 @@
         var ps = App.paperSize(st.paper, st.orient);
         var tplo = JSON.parse(JSON.stringify(st.tplo));
         var pg = G.Store.newPage({ w: ps.w, h: ps.h, bg: st.bg, tpl: tplo });
-        G.Store.savePage(pg, true);
         var nb = { id: G.Store.uid(), name: st.name.trim() || 'Caderno', color: st.color, created: Date.now(), mod: Date.now(), pages: [pg.id], paper: st.paper, orient: st.orient, bg: st.bg, tpl: st.tpl, tplo: tplo };
-        App.meta().notebooks.push(nb);
+        G.Store.discardDraft();
+        G.Store.beginDraft(nb); G.Store.savePage(pg, true);
         App.setSetting('tpl', st.tpl); App.setSetting('paper', st.paper); App.setSetting('orient', st.orient); App.setSetting('pageBg', st.bg);
         App.save(); App.openNotebook(nb.id);
       } }]

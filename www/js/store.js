@@ -96,9 +96,26 @@
     var p = { id: uid(), w: opts.w || 794, h: opts.h || 1123, bg: opts.bg || '#ffffff', tpl: opts.tpl || { id: 'blank' }, objs: [], title: opts.title || '', created: Date.now(), mod: Date.now() };
     return p;
   }
+  /* caderno novo em rascunho: as páginas ficam só na memória até o usuário tocar em Salvar */
+  var draft = null;
+  function beginDraft(nb) { draft = { nb: nb, ids: new Set() }; }
+  function draftInfo() { return draft; }
+  async function commitDraft() {
+    if (!draft) return;
+    var d = draft; draft = null;
+    meta.notebooks.push(d.nb);
+    for (var id of d.ids) { var p = pages.get(id); if (p) await kvSet('p:' + id, JSON.parse(JSON.stringify(p))); }
+    await saveMeta(true);
+  }
+  function discardDraft() {
+    if (!draft) return;
+    draft.ids.forEach(function (id) { pages.delete(id); clearTimeout(timers['p:' + id]); delete pending['p:' + id]; });
+    draft = null;
+  }
   function savePage(p, now) {
     changed();
     pages.set(p.id, p);
+    if (draft) { draft.ids.add(p.id); return Promise.resolve(); }
     var go = function () { return kvSet('p:' + p.id, JSON.parse(JSON.stringify(p))).catch(function () {}); };
     if (now) return go();
     later('p:' + p.id, go, 700);
@@ -145,6 +162,7 @@
     newPage: newPage, savePage: savePage, loadPage: loadPage, dropPage: dropPage,
     exportAll: exportAll, importAll: importAll, wipe: wipe, flush: flush,
     onChange: function (f) { listeners.push(f); },
+    beginDraft: beginDraft, draftInfo: draftInfo, commitDraft: commitDraft, discardDraft: discardDraft,
     uid: uid, DEFAULTS: DEFAULTS, backend: function () { return backend; }
   };
 })(window);

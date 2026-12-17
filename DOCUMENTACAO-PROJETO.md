@@ -23,3 +23,15 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 ## Limitações conhecidas
 - O código Java e o build Gradle não puderam ser executados no ambiente onde o projeto foi escrito; foram verificados apenas quanto à sintaxe. O primeiro build no GitHub pode acusar ajustes pequenos, que se corrigem olhando o log da aba Actions.
 - Som e vibração dos lembretes seguem o canal do Android, não os interruptores internos do app.
+
+## Caderno novo com botão Salvar (dez/2026)
+- Um caderno recém-criado fica só em memória (rascunho) até o botão **Salvar** da barra superior ser tocado (`Store.beginDraft / commitDraft / discardDraft`).
+- Ao voltar para a tela principal com conteúdo no rascunho, aparece "Sair sem salvar?" com três opções: Continuar editando, Sair sem salvar, Salvar e sair. Rascunho vazio é descartado em silêncio.
+- Se o app for fechado antes de salvar, o rascunho se perde (comportamento pedido).
+
+## Ditado por voz em português (dez/2026)
+- Botão de microfone na barra do caderno abre o painel (`js/dictation.js`).
+- Reconhecimento: no app, `SpeechRecognizer` do Android via plugin `NotesNative` (`speechStart/speechStop`, pt-BR, resultados parciais, reinício automático); no navegador, Web Speech API.
+- Texto tratado localmente por `js/ptbr.js`: siglas, números e unidades, comandos falados (vírgula, ponto final, nova linha, tópico, aspas, apagar última frase…), vírgulas por heurística, pontuação final, maiúsculas. Dicionário próprio do usuário em "Siglas e palavras…".
+- Permissão `RECORD_AUDIO` e `<queries>` do RecognitionService adicionados em `tools/patch_android.py`.
+- Limites: a precisão do reconhecimento depende do Google/Android; offline exige o pacote de português baixado; pode haver bipe entre trechos.

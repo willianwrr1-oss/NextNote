@@ -4,7 +4,7 @@
   var U = G.UI, h = U.h, I = U.icon, App = G.App, Tpl = G.Tpl, Al = G.Alerts, R = G.Render;
   var pad = Tpl.pad;
 
-  var ed, eng, host, stage, pop, selBar, stripEl, titleEl, pageLbl, zoomLbl, undoB, redoB, palmB, bellB, toolsEl;
+  var ed, eng, host, stage, pop, selBar, stripEl, titleEl, pageLbl, zoomLbl, undoB, redoB, palmB, bellB, toolsEl, saveB, micB;
   var cur = null, pages = [], idx = 0, toolBtns = {}, openTool = null, thumbTimer = 0, toolSave = 0;
 
   var BASIC = ['#1a1a1a', '#4d4d4d', '#8c8c8c', '#ffffff', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00acc1', '#1e88e5', '#3949ab', '#8e24aa', '#d81b60', '#6d4c41'];
@@ -67,6 +67,7 @@
   App.buildEditor = function () {
     ed = h('div', { id: 'editor', class: 'hidden' });
     var back = U.ibtn('back', 'Voltar', function () { closeEditor(); }, 'big');
+    saveB = h('button', { class: 'btn primary save-nb hidden', html: I('check', 18) + '<span>Salvar</span>', onclick: function () { saveDraft(); } });
     titleEl = h('button', { class: 'ed-title', onclick: titleClick });
     undoB = U.ibtn('undo', 'Desfazer', function () { eng.undo(); });
     redoB = U.ibtn('redo', 'Refazer', function () { eng.redo(); });
@@ -75,6 +76,7 @@
       App.setSetting('palm', nx);
       U.toast(nx === 'pen' ? 'Só a caneta escreve. A palma da mão é ignorada.' : nx === 'smart' ? 'Dedo e caneta escrevem; toques grandes (palma) são ignorados.' : 'Qualquer toque escreve.', 2800);
     } });
+    micB = U.ibtn('mic', 'Ditar por voz', function () { if (G.Dictation) G.Dictation.open(eng); });
     var prev = U.ibtn('back', 'Página anterior', function () { goPage(idx - 1); });
     var next = U.ibtn('fwd', 'Próxima página', function () { goPage(idx + 1); });
     pageLbl = h('button', { class: 'pg-lbl', title: 'Mostrar páginas', onclick: toggleStrip });
@@ -87,7 +89,7 @@
     var pagesB = U.ibtn('pages', 'Painel de páginas', toggleStrip);
     var expB = U.ibtn('export', 'Exportar PDF', function () { App.openExport(); });
     var moreB = U.ibtn('more', 'Mais opções', function (e) { moreMenu(e.currentTarget); });
-    var topbar = h('header', { class: 'ed-top' }, back, titleEl, h('div', { class: 'grow' }), palmB, h('div', { class: 'sepv' }), undoB, redoB,
+    var topbar = h('header', { class: 'ed-top' }, back, titleEl, h('div', { class: 'grow' }), saveB, micB, palmB, h('div', { class: 'sepv' }), undoB, redoB,
       h('div', { class: 'sepv' }), prev, pageLbl, next, addB, h('div', { class: 'sepv hide-s' }), zout, zoomLbl, zin, h('div', { class: 'sepv hide-s' }), bellB, fmtB, pagesB, expB, moreB);
 
     toolsEl = h('aside', { class: 'ed-tools' });
@@ -151,7 +153,7 @@
   App.editorOpen = async function (kind, ref) {
     var M = App.meta(), doc;
     if (cur) await flushCur();
-    if (kind === 'nb') doc = M.notebooks.filter(function (n) { return n.id === ref; })[0];
+    if (kind === 'nb') { doc = M.notebooks.filter(function (n) { return n.id === ref; })[0]; var dr = G.Store.draftInfo(); if (!doc && dr && dr.nb.id === ref) doc = dr.nb; }
     else doc = ensureDay(ref);
     if (!doc) return;
     var list = [];
@@ -164,6 +166,7 @@
     ed.classList.toggle('is-day', kind === 'day');
     if (!wasOpen) { try { history.pushState({ ed: 1 }, ''); } catch (e) {} }
     closePop(); stripEl.classList.add('hidden');
+    refreshDraftUI();
     setTimeout(function () { eng.resizeNow(); setPageIndex(idx, true); updateTitle(); renderStrip(); }, 20);
   };
   async function flushCur() {
@@ -171,9 +174,36 @@
     pages.forEach(function (p) { G.Store.savePage(p, true); });
     await G.Store.saveMeta(true);
   }
+  function isDraft() { var d = G.Store.draftInfo(); return !!(d && cur && cur.kind === 'nb' && d.nb.id === cur.ref); }
+  function refreshDraftUI() { if (saveB) saveB.classList.toggle('hidden', !isDraft()); ed.classList.toggle('is-draft', isDraft()); }
+  function draftHasContent() { return pages.length > 1 || pages.some(function (p) { return p.objs.length > 0; }); }
+  async function saveDraft() {
+    if (!isDraft()) return;
+    eng.endText();
+    cur.doc.last = idx; cur.doc.mod = Date.now();
+    pages.forEach(function (p) { G.Store.savePage(p); });
+    await G.Store.commitDraft();
+    refreshDraftUI(); updateTitle();
+    U.toast('Caderno salvo');
+  }
   async function closeEditor(fromPop) {
     if (!cur) { ed.classList.add('hidden'); return; }
     eng.endText(); eng.clearSelection();
+    if (isDraft()) {
+      if (!draftHasContent()) { G.Store.discardDraft(); pages = []; }
+      else {
+        if (fromPop === true) { try { history.pushState({ ed: 1 }, ''); } catch (e) {} }
+        U.modal('Sair sem salvar?', h('p', { class: 'msg' }, 'Este caderno novo ainda não foi salvo. Se sair agora, tudo o que você escreveu nele será perdido.'), {
+          sticky: true,
+          buttons: [
+            { text: 'Continuar editando', cls: 'ghost' },
+            { text: 'Sair sem salvar', cls: 'danger', onclick: function () { G.Store.discardDraft(); pages = []; setTimeout(function () { closeEditor(false); }, 0); } },
+            { text: 'Salvar e sair', cls: 'primary', onclick: function () { saveDraft().then(function () { closeEditor(false); }); } }
+          ]
+        });
+        return;
+      }
+    }
     if (!fromPop) { try { if (history.state && history.state.ed) { history.back(); return; } } catch (e) {} }
     var M = App.meta();
     cur.doc.last = idx;

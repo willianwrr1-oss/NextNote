@@ -53,6 +53,7 @@
     copy: 'M9 9h10v11H9zM5 15V4h10',
     more: 'M5 12h.01M12 12h.01M19 12h.01',
     check: 'M5 12.5l4.5 4.5L19 7',
+    mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M6 11a6 6 0 0 0 12 0 M12 17v4 M9 21h6',
     close: 'M6 6l12 12M18 6L6 18',
     calendar: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4',
     notebook: 'M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6zM6 3v18M10 8h6M10 12h6',
