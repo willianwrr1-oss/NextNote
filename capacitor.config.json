@@ -1,0 +1,8 @@
+{
+  "appId": "com.willian.nextnote",
+  "appName": "NextNote",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

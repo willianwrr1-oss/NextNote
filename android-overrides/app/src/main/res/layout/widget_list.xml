@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/widget_bg" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="10dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="38dp"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:gravity="center_vertical" android:singleLine="true"
+                android:textStyle="bold" android:paddingStart="4dp" />
+            <TextView android:id="@+id/plus" android:layout_width="40dp" android:layout_height="match_parent"
+                android:gravity="center" android:textStyle="bold" />
+        </LinearLayout>
+        <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:divider="@null" android:dividerHeight="0dp" />
+        <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:gravity="center" android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

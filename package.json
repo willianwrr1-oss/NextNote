@@ -1,0 +1,11 @@
+{
+  "name": "nextnote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NextNote: anotações à mão, agenda com alertas e exportação em PDF",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

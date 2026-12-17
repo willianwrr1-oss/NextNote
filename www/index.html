@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>NextNote</title>
+<meta name="claude:search" content="Aplicativo de anotações para tablet com caneta: cadernos de várias páginas, canetas, pincel, lápis, marca-texto, borracha, laço, texto e formas, rejeição de palma da mão, agenda por dia e horário com lembretes e exportação para PDF. Parecido com OneNote e Samsung Notes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#534AB7">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="splash" aria-hidden="true">
+  <div class="sp-drop"></div><div class="sp-rip"></div><div class="sp-ink"></div>
+  <div class="sp-logo"></div>
+  <div class="sp-name">Next<i>Note</i></div>
+</div>
+
+<script src="js/icons.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/render.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/stamp.js"></script>
+<script src="js/version.js"></script>
+<script src="js/native.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/alerts.js"></script>
+<script src="js/exporter.js"></script>
+<script src="js/photo.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/app.js"></script>
+<script src="js/editor.js"></script>
+<script>
+  window.addEventListener('error', function (e) { var d = document.getElementById('app'); if (d && !d.children.length) d.textContent = 'Erro: ' + e.message; });
+  App.boot().catch(function (e) { document.getElementById('app').textContent = 'Erro ao iniciar: ' + e.message; console.error(e); });
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nn_wd_agenda">Compromissos de hoje, com acesso rápido para novo lembrete</string>
+    <string name="nn_wd_upcoming">Lembretes dos próximos dias</string>
+    <string name="nn_wd_month">Calendário do mês com número da semana e marcações</string>
+    <string name="nn_wd_notebooks">Atalho para os cadernos usados por último</string>
+    <string name="nn_wd_quick">Nova nota, hoje, agenda e lembrete em um toque</string>
+    <string name="nn_lbl_agenda">NextNote · Agenda do dia</string>
+    <string name="nn_lbl_upcoming">NextNote · Próximos lembretes</string>
+    <string name="nn_lbl_month">NextNote · Calendário</string>
+    <string name="nn_lbl_notebooks">NextNote · Cadernos</string>
+    <string name="nn_lbl_quick">NextNote · Nota rápida</string>
+</resources>
