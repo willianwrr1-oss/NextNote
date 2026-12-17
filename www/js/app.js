@@ -493,7 +493,6 @@
   function aboutSection() {
     var AI = G.APP_INFO, S = App.S(), dv = devData();
     var infoBox = h('div', { class: 'about-info' });
-    var upd = h('div', { class: 'about-upd muted' });
     function line(k, v) { return h('div', { class: 'ai-row' }, h('span', null, k), h('b', null, v)); }
     function paint(ni) {
       infoBox.innerHTML = '';
@@ -513,27 +512,13 @@
     }
     var notes = h('div', { class: 'about-notes hidden' });
     AI.notes.forEach(function (n) { notes.appendChild(h('div', null, h('b', null, 'Versão ' + n.v), h('ul', null, n.itens.map(function (t) { return h('li', null, t); })))); });
-    var chk = h('button', { class: 'btn', text: 'Verificar atualização', onclick: async function () {
-      if (!AI.repo) { upd.textContent = 'Este build não tem o endereço do repositório; veja a página de versões no GitHub.'; return; }
-      chk.disabled = true; upd.textContent = 'Consultando…';
-      try {
-        var r = await fetch('https://api.github.com/repos/' + AI.repo + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        var j = await r.json(), m = /versionCode:\s*(\d+)/.exec(j.body || ''), nb = m ? +m[1] : 0;
-        if (nb && AI.build && nb > AI.build) {
-          upd.innerHTML = ''; upd.appendChild(h('span', null, 'Nova versão disponível: ' + (j.name || j.tag_name) + ' (' + fmtDT(Date.parse(j.published_at)) + '). '));
-          upd.appendChild(h('button', { class: 'btn primary', text: 'Abrir página para baixar', onclick: function () { G.Native.openUrl(j.html_url); } }));
-        } else upd.textContent = 'Você está com a versão mais recente (consulta em ' + fmtDT(Date.now()) + ').';
-      } catch (e) { upd.textContent = 'Não foi possível consultar agora (' + e.message + ').'; }
-      chk.disabled = false;
-    } });
     return section('Sobre o ' + AI.name, [
       h('div', { class: 'about-head' }, h('div', { class: 'about-logo', html: G.BrandIcon(64) }), h('div', null, h('h4', null, AI.name), h('p', { class: 'muted' }, 'Anotações à mão, agenda e PDF'))),
       infoBox,
       h('div', { class: 'row' }, h('span', { class: 'rl' }, 'Novidades desta versão'), h('button', { class: 'btn', text: 'Ver / ocultar', onclick: function () { notes.classList.toggle('hidden'); } })), notes,
-      h('div', { class: 'row' }, h('span', { class: 'rl' }, 'Atualizações'), chk), upd,
       h('h4', { class: 'sub' }, 'Dados do desenvolvedor'),
-      devField('nome', 'Nome', 'Nome do desenvolvedor'), devField('contato', 'E-mail ou telefone', 'Contato'), devField('site', 'Site ou repositório', 'https://')
+      h('div', { class: 'row' }, h('span', { class: 'rl' }, 'Nome'), h('b', { class: 'dev-val' }, 'Willian')),
+      h('div', { class: 'row' }, h('span', { class: 'rl' }, 'E-mail'), h('b', { class: 'dev-val' }, 'willian.wrr1@gmail.com'))
     ]);
   }
 

@@ -10,7 +10,7 @@
     buildDate: stamp.buildDate || null,
     commit: stamp.commit || null,
     repo: stamp.repo || null,
-    dev: { nome: 'Willian', contato: '', site: '' },
+    dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
       { v: '1.0.0', itens: [
         'Cadernos com várias páginas, 14 modelos e espaçamento de linhas ajustável',

@@ -316,3 +316,4 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
   .cal-cell { min-height: 38px; font-size: 14px; }
   .ed-title { max-width: 90px; }
 }
+.dev-val{font-weight:600;font-size:14px}
