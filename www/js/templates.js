@@ -649,11 +649,18 @@
     tpl = tpl || { id: 'blank' };
     minW = mw || 0;
     var fn = T[tpl.id];
-    if (!fn) return;
+    if (!fn && !tpl.fr) return;
     var P = palette(bg, tpl);
     ctx.save();
     ctx.lineJoin = 'miter';
-    try { fn(ctx, W, H, tpl, P, ex); } finally { minW = 0; }
+    var m = Math.max(6, tpl.frm || 14), lw = Math.max(0.6, tpl.frw || 1.2);
+    try {
+      if (fn) { ctx.save(); if (tpl.fr) { ctx.beginPath(); ctx.rect(m, m, W - 2 * m, H - 2 * m); ctx.clip(); } fn(ctx, W, H, tpl, P, ex); ctx.restore(); }
+    } finally { minW = 0; }
+    if (tpl.fr) { /* moldura fina ao redor da página */
+      ctx.beginPath(); ctx.rect(m, m, W - 2 * m, H - 2 * m);
+      ctx.strokeStyle = tpl.frc || (P.dk ? 'rgba(255,255,255,0.55)' : '#4a5568'); ctx.lineWidth = lw; ctx.stroke();
+    }
     ctx.restore();
   }
 

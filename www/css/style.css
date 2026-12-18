@@ -341,3 +341,20 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
 .ink-auto { flex-basis: 100%; }
 .ink-sw { display: flex; gap: 8px; } .ink-c { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; } .ink-c.on { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ink-prev { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; background: #fff; min-height: 34px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* barra de ferramentas em 2 colunas (ou 2 fileiras quando fica embaixo) */
+#editor.tb-2c:not(.tb-bottom) .ed-tools { display: grid; grid-template-columns: repeat(2, 54px); justify-content: center; justify-items: center; align-content: start; gap: 4px 6px; padding: 8px 6px; }
+#editor.tb-2c:not(.tb-bottom) .ed-tools .tsep { grid-column: 1 / -1; width: 80%; }
+#editor.tb-2c:not(.tb-bottom) .ed-tools .grow { display: none; }
+#editor.tb-2c:not(.tb-bottom) .ed-tools > :last-child { grid-column: 1 / -1; }
+#editor.tb-2c:not(.tb-bottom) .tbtn { width: 50px; height: 50px; }
+#editor.tb-2c.tb-bottom .ed-tools { display: grid; grid-template-rows: repeat(2, 50px); grid-auto-flow: column; grid-auto-columns: 54px; justify-content: start; align-content: center; gap: 4px; }
+#editor.tb-2c.tb-bottom .ed-tools .tsep { grid-row: 1 / -1; width: 1px; height: 80%; align-self: center; }
+#editor.tb-2c.tb-bottom .tbtn { width: 50px; height: 50px; }
+
+/* barra superior em 2 linhas */
+.ed-top .brk { display: none; }
+#editor.top-2r .ed-top { flex-wrap: wrap; overflow: visible; row-gap: 2px; padding: 6px 8px 4px; }
+#editor.top-2r .ed-top .brk { display: block; flex: 0 0 100%; height: 0; }
+#editor.top-2r .ed-top .brk + .sepv { display: none; }
+#editor.top-2r .ed-top .hide-s { display: block; }

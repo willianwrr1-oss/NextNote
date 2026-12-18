@@ -51,6 +51,8 @@
     if (!ed) return;
     ed.classList.remove('tb-left', 'tb-right', 'tb-bottom');
     ed.classList.add('tb-' + App.tbPos());
+    ed.classList.toggle('tb-2c', !!App.S().toolCols2);
+    ed.classList.toggle('top-2r', !!App.S().topRows2);
     closePop();
     setTimeout(function () { eng.resizeNow(); }, 30);
   };
@@ -89,7 +91,7 @@
     var pagesB = U.ibtn('pages', 'Painel de páginas', toggleStrip);
     var expB = U.ibtn('export', 'Exportar PDF', function () { App.openExport(); });
     var moreB = U.ibtn('more', 'Mais opções', function (e) { moreMenu(e.currentTarget); });
-    var topbar = h('header', { class: 'ed-top' }, back, titleEl, h('div', { class: 'grow' }), saveB, micB, palmB, h('div', { class: 'sepv' }), undoB, redoB,
+    var topbar = h('header', { class: 'ed-top' }, back, titleEl, h('div', { class: 'grow' }), saveB, micB, palmB, h('div', { class: 'brk' }), h('div', { class: 'sepv' }), undoB, redoB,
       h('div', { class: 'sepv' }), prev, pageLbl, next, addB, h('div', { class: 'sepv hide-s' }), zout, zoomLbl, zin, h('div', { class: 'sepv hide-s' }), bellB, fmtB, pagesB, expB, moreB);
 
     toolsEl = h('aside', { class: 'ed-tools' });
@@ -331,6 +333,8 @@
       { icon: 'trash', text: 'Limpar página', onclick: clearPage },
       { icon: 'trash', text: 'Excluir página', danger: true, onclick: deletePage },
       '-',
+      { icon: 'layout', text: App.S().topRows2 ? 'Barra superior em 1 linha' : 'Barra superior em 2 linhas', onclick: function () { App.setSetting('topRows2', !App.S().topRows2); App.applyToolbarPos(); } },
+      { icon: 'layout', text: App.S().toolCols2 ? 'Barra de ferramentas em 1 coluna' : 'Barra de ferramentas em 2 colunas', onclick: function () { App.setSetting('toolCols2', !App.S().toolCols2); App.applyToolbarPos(); } },
       { icon: 'gear', text: 'Ajustes de escrita e palma…', onclick: function () { writingSettings(); } }
     ];
     U.menu(anchor, items);

@@ -220,7 +220,17 @@
     function build() {
       box.innerHTML = '';
       var d = def();
-      if (!d || tpl.id === 'blank') return;
+      if (!d) return;
+      if (tpl.id !== 'blank') build2(d);
+      /* moldura fina: vale para qualquer modelo, inclusive a página em branco */
+      box.appendChild(U.switchRow('Moldura fina ao redor da página', !!tpl.fr, function (v) { if (v) tpl.fr = true; else { delete tpl.fr; } onChange(); build(); }));
+      if (tpl.fr) {
+        box.appendChild(U.slider('Distância da borda da folha', 6, 40, 1, tpl.frm || 14, function (v) { tpl.frm = v; onChange(); }, function (v) { return v + ' px · ' + (v * 25.4 / 96).toFixed(1) + ' mm'; }));
+        box.appendChild(U.slider('Espessura da moldura', 0.6, 3, 0.1, tpl.frw || 1.2, function (v) { tpl.frw = Math.round(v * 10) / 10; onChange(); }, function (v) { return v.toFixed(1) + ' px'; }));
+        box.appendChild(h('div', { class: 'fld' }, h('span', null, 'Cor da moldura'), App.swatches(['#4a5568', '#1a1a1a', '#1e3a8a', '#b3261e', '#0b7a4b', '#8c8c8c'], tpl.frc || null, function (c) { if (c) tpl.frc = c; else delete tpl.frc; onChange(); })));
+      }
+    }
+    function build2(d) {
       if (d.sp) {
         var lo = Math.max(4, Math.round(Math.min.apply(null, d.sp) * 0.5)), hi = Math.round(Math.max.apply(null, d.sp) * 2);
         var cur = tpl.sp || d.dsp;
@@ -249,7 +259,7 @@
     function drawPrev() { prevBox.innerHTML = ''; var d = App.paperSize(st.paper, st.orient); prevBox.appendChild(App.tplPreview(st.tplo, st.bg, d.w, d.h, 150)); }
     var fine = App.tplFineOpts(st.tplo, drawPrev);
     var chooser = tplChooser({ id: st.tpl }, Tpl.LIST, function (id) {
-      var keepLc = st.tplo.lc; st.tpl = id; st.tplo = tplDefaults(id); if (keepLc) st.tplo.lc = keepLc;
+      var keep = {}; ['lc', 'fr', 'frm', 'frw', 'frc'].forEach(function (k) { if (st.tplo[k] != null) keep[k] = st.tplo[k]; }); st.tpl = id; st.tplo = Object.assign(tplDefaults(id), keep);
       var nf = App.tplFineOpts(st.tplo, drawPrev); fine.replaceWith(nf); fine = nf; drawPrev();
     }, function () { return st.bg; }, function () { return App.paperSize(st.paper, st.orient); });
     var rebuild = function () { chooser.rebuild(); drawPrev(); };
@@ -530,7 +540,9 @@
     var wrap = h('div', { class: 'set-wrap' });
     wrap.appendChild(section('Aparência', [
       h('div', { class: 'row' }, h('span', { class: 'rl' }, 'Tema'), U.seg([{ v: 'auto', t: 'Automático' }, { v: 'light', t: 'Claro' }, { v: 'dark', t: 'Escuro' }], S.theme, function (v) { set('theme', v); })),
-      h('div', { class: 'row' }, h('span', { class: 'rl' }, 'Posição da barra de ferramentas'), U.seg([{ v: 'auto', t: 'Automática' }, { v: 'left', t: 'Esquerda' }, { v: 'right', t: 'Direita' }, { v: 'bottom', t: 'Embaixo' }], S.toolbar || 'auto', function (v) { set('toolbar', v); if (App.applyToolbarPos) App.applyToolbarPos(); }))
+      h('div', { class: 'row' }, h('span', { class: 'rl' }, 'Posição da barra de ferramentas'), U.seg([{ v: 'auto', t: 'Automática' }, { v: 'left', t: 'Esquerda' }, { v: 'right', t: 'Direita' }, { v: 'bottom', t: 'Embaixo' }], S.toolbar || 'auto', function (v) { set('toolbar', v); if (App.applyToolbarPos) App.applyToolbarPos(); })),
+      U.switchRow('Barra superior em 2 linhas', !!S.topRows2, function (v) { set('topRows2', v); if (App.applyToolbarPos) App.applyToolbarPos(); }, 'Divide os botões do topo (desfazer, páginas, zoom, exportar…) em duas linhas, sem rolar'),
+      U.switchRow('Barra de ferramentas em 2 colunas', !!S.toolCols2, function (v) { set('toolCols2', v); if (App.applyToolbarPos) App.applyToolbarPos(); }, 'Mostra mais ferramentas de uma vez, sem rolar a barra (embaixo, vira 2 fileiras)')
     ]));
     wrap.appendChild(section('Caneta e palma da mão', [
       h('div', { class: 'row col' }, h('span', { class: 'rl' }, 'Quem pode escrever', h('small', null, 'Evita riscos quando a mão apoia na tela')),

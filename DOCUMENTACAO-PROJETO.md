@@ -52,3 +52,11 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - No protótipo (artefato do Claude) o reconhecimento é feito pelo próprio Claude, que lê uma imagem da escrita (capacidade `sample` com imagens; pede permissão na primeira vez). No app instalado vale o ML Kit; se `window.claude` não existir, não há fallback.
 - Limites: precisão depende da letra (letra de forma e bem espaçada rende mais); trecho em Java não compilado aqui.
 - Leitura pelo Claude no protótipo: modo rápido por padrão (imagem de até 1000 px, texto aparece em streaming); botão "Ler de novo com mais precisão (mais lento)" usa o modelo padrão.
+
+## Margem e moldura da página (dez/2026)
+- Linha de margem: no Pautado, a chave "Linha de margem à esquerda" fica em Novo caderno e em Formato da página (ícone de layout na barra).
+- Moldura fina: chave "Moldura fina ao redor da página" nos mesmos dois lugares, para qualquer modelo (inclusive página em branco), com distância da borda, espessura e cor. Fica em `tpl.fr/frm/frw/frc` e as linhas do modelo são recortadas dentro dela. Vale também no PDF.
+
+## Barra de ferramentas em 2 colunas (dez/2026)
+- Opções > "Barra de ferramentas em 2 colunas" (`toolCols2`) ou menu ⋯ do caderno. Nas posições esquerda/direita mostra 2 colunas sem rolar; embaixo vira 2 fileiras.
+- Barra superior em 2 linhas (`topRows2`): Opções > "Barra superior em 2 linhas" ou menu ⋯. Linha 1: voltar, título, Salvar, microfone, palma. Linha 2: desfazer/refazer, páginas, zoom, formato, painel, exportar, mais.
