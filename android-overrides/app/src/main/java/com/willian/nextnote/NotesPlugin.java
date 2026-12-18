@@ -599,6 +599,7 @@ public class NotesPlugin extends Plugin {
                 ib.addStroke(sb.build());
             }
             RecognitionContext ctx = RecognitionContext.builder()
+                    .setPreContext("")
                     .setWritingArea(new WritingArea((float) line.optDouble("w", 100), (float) line.optDouble("h", 40)))
                     .build();
             inkRec.recognize(ib.build(), ctx).addOnSuccessListener(result -> {

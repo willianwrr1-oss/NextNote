@@ -419,6 +419,7 @@
       { icon: 'trash', text: 'Excluir página', danger: true, onclick: deletePage },
       { head: 'Aparência' },
       { icon: 'layout', text: App.S().topRows2 ? 'Barra superior em 1 linha' : 'Barra superior em 2 linhas', onclick: function () { App.setSetting('topRows2', !App.S().topRows2); App.applyToolbarPos(); } },
+      { icon: 'layout', text: App.tbPos() === 'bottom' ? 'Barra de ferramentas na lateral' : 'Barra de ferramentas embaixo', onclick: function () { App.setSetting('toolbar', App.tbPos() === 'bottom' ? 'left' : 'bottom'); App.applyToolbarPos(); } },
       { icon: 'layout', text: App.S().toolCols2 ? 'Barra de ferramentas em 1 coluna' : 'Barra de ferramentas em 2 colunas', onclick: function () { App.setSetting('toolCols2', !App.S().toolCols2); App.applyToolbarPos(); } },
       { icon: 'gear', text: 'Ajustes de escrita e palma…', onclick: function () { writingSettings(); } }
     ];
