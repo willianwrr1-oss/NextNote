@@ -602,7 +602,7 @@
         if (i) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       }
       var diag = Math.hypot(x1 - x0, y1 - y0);
-      if (diag < 28 || len < diag * 4.5) return false;
+      if (diag < 28 || len < diag * 2.4) return false;
       function passes(ax) {
         var ext = (ax ? y1 - y0 : x1 - x0), thr = Math.max(10, ext * 0.3), cur = pts[0][ax], hi = cur, lo = cur, dir = 0, rev = 0, travel = 0;
         for (var k = 1; k < pts.length; k++) {
@@ -620,27 +620,33 @@
     function scribbleTarget(o) {
       var p = o.pts, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       for (var i = 0; i < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
-      var best = null, bestR = 0.4;
-      for (var j = page.objs.length - 1; j >= 0; j--) {
+      var best = null, bestR = 0.4, strokes = [], mn = 8 / view.s;
+      for (var j = 0; j < page.objs.length; j++) {
         var t = page.objs[j];
-        if (t.t === 's') continue;
-        var b = R.bboxOf(t), ow = Math.max(1, b.x1 - b.x0), oh = Math.max(1, b.y1 - b.y0);
-        var ix = Math.min(x1, b.x1) - Math.max(x0, b.x0), iy = Math.min(y1, b.y1) - Math.max(y0, b.y0);
+        if (t === o) continue;
+        var b = R.bboxOf(t); if (!b) continue;
+        var ow = Math.max(mn, b.x1 - b.x0), oh = Math.max(mn, b.y1 - b.y0);
+        var ix = Math.min(x1, b.x1 + (ow - (b.x1 - b.x0)) / 2) - Math.max(x0, b.x0 - (ow - (b.x1 - b.x0)) / 2);
+        var iy = Math.min(y1, b.y1 + (oh - (b.y1 - b.y0)) / 2) - Math.max(y0, b.y0 - (oh - (b.y1 - b.y0)) / 2);
         if (ix <= 0 || iy <= 0) continue;
+        if (t.t === 's') { if (ix / ow >= 0.6 && iy / oh >= 0.6) strokes.push({ o: t, i: j }); continue; }
         var r = (ix * iy) / (ow * oh);
-        if (r > bestR) { bestR = r; best = { o: t, i: j }; }
+        if (r >= bestR) { bestR = r; best = { o: t, i: j }; }
       }
-      return best;
+      var out = strokes;
+      if (best) out.push(best);
+      out.sort(function (a, b) { return a.i - b.i; });
+      return out;
     }
     function endDraw(e) {
       clearTimeout(act.hold);
       var o = act.obj;
       if (cfg.scribbleDel && !act.snapped && o.k !== 'marker' && isScribble(o)) {
         var tg = scribbleTarget(o);
-        if (tg) {
-          removeIds([tg.o.id]);
-          commit({ rm: [tg] });
-          clearSel(); renderBase(); emit('scribble', tg.o);
+        if (tg.length) {
+          removeIds(tg.map(function (x) { return x.o.id; }));
+          commit({ rm: tg });
+          clearSel(); renderBase(); emit('scribble', tg);
           return;
         }
       }
