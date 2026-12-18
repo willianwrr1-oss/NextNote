@@ -64,6 +64,8 @@
       palmSize: 34,
       barrel: 'eraser',       // botão da caneta: eraser | lasso | none
       gestures: true,
+      lockWidth: false,       // zoom mínimo = largura da página, sempre centralizada
+      scribbleDel: true,      // rabisco em cima de texto/forma/imagem apaga o objeto
       snapShapes: true
     };
 
@@ -252,7 +254,7 @@
       var m = 20;
       if (mode === 'page') view.s = Math.min((W - m * 2) / page.w, (H - m * 2) / page.h);
       else view.s = (W - m * 2) / page.w;
-      view.s = clamp(view.s, 0.15, 6);
+      view.s = clamp(view.s, minScale(), 6);
       view.tx = (W - page.w * view.s) / 2;
       view.ty = mode === 'page' ? (H - page.h * view.s) / 2 : m;
       viewChanged(false);
@@ -260,13 +262,26 @@
     };
     self.zoomBy = function (f, cx, cy) {
       if (cx == null) { cx = W / 2; cy = H / 2; }
-      var s2 = clamp(view.s * f, 0.15, 8), px = (cx - view.tx) / view.s, py = (cy - view.ty) / view.s;
+      var s2 = clamp(view.s * f, minScale(), 8), px = (cx - view.tx) / view.s, py = (cy - view.ty) / view.s;
       view.s = s2; view.tx = cx - px * s2; view.ty = cy - py * s2;
       clampView(); viewChanged(true);
     };
     self.getZoom = function () { return view.s; };
+    var LOCK_M = 8;
+    function minScale() { return cfg.lockWidth && page && W ? Math.max(0.15, (W - 2 * LOCK_M) / page.w) : 0.15; }
+    self.applyLock = function () {
+      if (!page || !W) return;
+      if (view.s < minScale()) view.s = minScale();
+      clampView(); viewChanged(true);
+    };
     function clampView() {
       if (!page) return;
+      if (cfg.lockWidth) {
+        var pw = page.w * view.s, ph = page.h * view.s;
+        view.tx = pw <= W - 2 * LOCK_M + 0.5 ? (W - pw) / 2 : clamp(view.tx, W - pw - LOCK_M, LOCK_M);
+        view.ty = ph <= H - 2 * LOCK_M ? (H - ph) / 2 : clamp(view.ty, H - ph - 24, 24);
+        return;
+      }
       view.tx = clamp(view.tx, 70 - page.w * view.s, W - 70);
       view.ty = clamp(view.ty, 70 - page.h * view.s, H - 70);
     }
@@ -570,9 +585,65 @@
       }
       return false;
     }
+    /* rabisco de vai-e-vem sobre texto, forma ou imagem apaga o objeto */
+    function isScribble(o) {
+      var p = o.pts, n = p.length / 3;
+      if (n < 12) return false;
+      var sc = view.s, pts = [], lx = p[0], ly = p[1], i;
+      pts.push([lx * sc, ly * sc]);
+      for (i = 1; i < n; i++) {
+        var x = p[i * 3] * sc, y = p[i * 3 + 1] * sc;
+        if (Math.hypot(x - lx, y - ly) >= 5) { pts.push([x, y]); lx = x; ly = y; }
+      }
+      if (pts.length < 10) return false;
+      var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, len = 0;
+      for (i = 0; i < pts.length; i++) {
+        x0 = Math.min(x0, pts[i][0]); x1 = Math.max(x1, pts[i][0]); y0 = Math.min(y0, pts[i][1]); y1 = Math.max(y1, pts[i][1]);
+        if (i) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      }
+      var diag = Math.hypot(x1 - x0, y1 - y0);
+      if (diag < 28 || len < diag * 4.5) return false;
+      function passes(ax) {
+        var ext = (ax ? y1 - y0 : x1 - x0), thr = Math.max(10, ext * 0.3), cur = pts[0][ax], hi = cur, lo = cur, dir = 0, rev = 0, travel = 0;
+        for (var k = 1; k < pts.length; k++) {
+          var v = pts[k][ax];
+          if (dir >= 0) { if (v > hi) hi = v; if (dir === 0 && hi - lo > thr) dir = 1; else if (dir === 1 && hi - v > thr) { rev++; travel += hi - lo; dir = -1; lo = v; } }
+          if (dir <= 0) { if (v < lo) lo = v; if (dir === 0 && hi - lo > thr) dir = -1; else if (dir === -1 && v - lo > thr) { rev++; travel += hi - lo; dir = 1; hi = v; } }
+          if (dir === 1 && v > hi) hi = v;
+          if (dir === -1 && v < lo) lo = v;
+        }
+        return { rev: rev, avg: rev ? travel / rev / Math.max(1, ext) : 0 };
+      }
+      var a = passes(0), b = passes(1);
+      return (a.rev >= 4 && a.avg >= 0.6) || (b.rev >= 4 && b.avg >= 0.6);
+    }
+    function scribbleTarget(o) {
+      var p = o.pts, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (var i = 0; i < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
+      var best = null, bestR = 0.4;
+      for (var j = page.objs.length - 1; j >= 0; j--) {
+        var t = page.objs[j];
+        if (t.t === 's') continue;
+        var b = R.bboxOf(t), ow = Math.max(1, b.x1 - b.x0), oh = Math.max(1, b.y1 - b.y0);
+        var ix = Math.min(x1, b.x1) - Math.max(x0, b.x0), iy = Math.min(y1, b.y1) - Math.max(y0, b.y0);
+        if (ix <= 0 || iy <= 0) continue;
+        var r = (ix * iy) / (ow * oh);
+        if (r > bestR) { bestR = r; best = { o: t, i: j }; }
+      }
+      return best;
+    }
     function endDraw(e) {
       clearTimeout(act.hold);
       var o = act.obj;
+      if (cfg.scribbleDel && !act.snapped && o.k !== 'marker' && isScribble(o)) {
+        var tg = scribbleTarget(o);
+        if (tg) {
+          removeIds([tg.o.id]);
+          commit({ rm: [tg] });
+          clearSel(); renderBase(); emit('scribble', tg.o);
+          return;
+        }
+      }
       if (!act.snapped && act.rawLast && o.pts.length > 3) { // alcança o último ponto bruto
         var l = act.rawLast, n = o.pts.length;
         if (Math.hypot(l.x - o.pts[n - 3], l.y - o.pts[n - 2]) > 0.5) o.pts.push(r1(l.x), r1(l.y), o.pts[n - 1]);
@@ -954,7 +1025,7 @@
       if (c.n < 1) return;
       var cx = c.x - r.left, cy = c.y - r.top;
       var s = gest.s0;
-      if (c.n >= 2 && gest.n0 >= 2) { s = clamp(gest.s0 * c.d / gest.d0, 0.15, 8); if (Math.abs(c.d / gest.d0 - 1) > 0.05) gest.zoomed = true; }
+      if (c.n >= 2 && gest.n0 >= 2) { s = clamp(gest.s0 * c.d / gest.d0, minScale(), 8); if (Math.abs(c.d / gest.d0 - 1) > 0.05) gest.zoomed = true; }
       var px = (gest.c0.x - gest.tx0) / gest.s0, py = (gest.c0.y - gest.ty0) / gest.s0;
       if (Math.hypot(cx - gest.c0.x, cy - gest.c0.y) > 10) gest.moved = true;
       view.s = s; view.tx = cx - px * s; view.ty = cy - py * s;

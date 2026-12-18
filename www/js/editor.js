@@ -127,6 +127,7 @@
       clearTimeout(thumbTimer); thumbTimer = setTimeout(updateThumb, 700);
     });
     eng.on('hist', function () { undoB.disabled = !eng.canUndo(); redoB.disabled = !eng.canRedo(); });
+    eng.on('scribble', function () { U.toast('Objeto apagado pelo rabisco. Toque em desfazer para voltar', 3000); });
     eng.on('view', function (v) { zoomLbl.textContent = Math.round(v.s * 100) + '%'; });
     eng.on('tool', function () { refreshTools(); });
     eng.on('select', showSelBar);

@@ -31,6 +31,8 @@
     var s = App.S();
     e.cfg.palm = s.palm; e.cfg.barrel = s.barrel; e.cfg.stab = s.stab; e.cfg.pressure = s.pressure;
     e.cfg.snapShapes = s.straighten; e.cfg.gestures = s.gestures; e.cfg.palmSize = s.palmSize;
+    e.cfg.lockWidth = !!s.lockWidth; e.cfg.scribbleDel = s.scribbleDel !== false;
+    if (e.applyLock) e.applyLock();
     if (App.refreshPalmBtn) App.refreshPalmBtn();
   };
   App.setSetting = function (k, v) { App.S()[k] = v; App.save(); if (k === 'theme') App.applyTheme(); App.applyEngine(); };
@@ -539,7 +541,11 @@
       U.slider('Sensibilidade à pressão', 0, 1.5, 0.05, S.pressure, function (v) { set('pressure', v); }, function (v) { return Math.round(v * 100) + '%'; }),
       U.switchRow('Animação de abertura (gota de tinta)', S.splash !== false, function (v) { set('splash', v); }),
       U.switchRow('Segurar a caneta parada para endireitar', S.straighten, function (v) { set('straighten', v); }, 'Vira reta, círculo/elipse ou retângulo'),
+      U.switchRow('Rabisco apaga texto, forma ou imagem', S.scribbleDel !== false, function (v) { set('scribbleDel', v); }, 'Risque de um lado a outro, em vai-e-vem, por cima do objeto. Dá para desfazer'),
       U.switchRow('Gestos de 2 e 3 dedos', S.gestures, function (v) { set('gestures', v); }, 'Toque com 2 dedos = desfazer · 3 dedos = refazer')
+    ]));
+    wrap.appendChild(section('Zoom e visualização', [
+      U.switchRow('Zoom mínimo = largura da página', !!S.lockWidth, function (v) { set('lockWidth', v); }, 'A página nunca fica menor que a tela e fica sempre centralizada. O zoom para aumentar continua livre')
     ]));
     wrap.appendChild(section('Páginas novas', [
       fldSel('Modelo padrão', Tpl.LIST.map(function (t) { return { v: t.id, t: t.n }; }), S.tpl, function (v) { set('tpl', v); }),

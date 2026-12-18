@@ -35,3 +35,7 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - Texto tratado localmente por `js/ptbr.js`: siglas, números e unidades, comandos falados (vírgula, ponto final, nova linha, tópico, aspas, apagar última frase…), vírgulas por heurística, pontuação final, maiúsculas. Dicionário próprio do usuário em "Siglas e palavras…".
 - Permissão `RECORD_AUDIO` e `<queries>` do RecognitionService adicionados em `tools/patch_android.py`.
 - Limites: a precisão do reconhecimento depende do Google/Android; offline exige o pacote de português baixado; pode haver bipe entre trechos.
+
+## Zoom travado na largura e rabisco que apaga (dez/2026)
+- Opções > "Zoom e visualização": "Zoom mínimo = largura da página" (`cfg.lockWidth`). Ligado, o zoom não desce abaixo da largura da página e ela fica sempre centralizada; o zoom para aumentar segue livre. Desligado por padrão.
+- Opções > "Caneta e palma": "Rabisco apaga texto, forma ou imagem" (`cfg.scribbleDel`, ligado por padrão). Um traço em vai-e-vem (pelo menos 5 passadas, caminho bem maior que a área) sobre um objeto que não seja traço à mão o apaga. Vale para canetas, lápis e pincel, não para o marca-texto. Se nada estiver embaixo, o rabisco vira traço comum. Entra no histórico (desfazer volta o objeto).
