@@ -63,6 +63,7 @@ if 'signingConfigs' not in s:
     s = re.sub(r'(android\s*\{)', r'\1' + sign.replace('\\', '\\\\'), s, count=1)
 deps = '''    implementation "androidx.work:work-runtime:2.9.1"
     implementation "androidx.documentfile:documentfile:1.0.1"
+    implementation "com.google.mlkit:digital-ink-recognition:18.1.0"
 '''
 if 'work-runtime' not in s:
     s = re.sub(r'(dependencies\s*\{)', r'\1\n' + deps, s, count=1)

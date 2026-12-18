@@ -546,6 +546,12 @@
       U.switchRow('Rabisco apaga texto, forma ou imagem', S.scribbleDel !== false, function (v) { set('scribbleDel', v); }, 'Risque de um lado a outro, em vai-e-vem, por cima do objeto. Dá para desfazer'),
       U.switchRow('Gestos de 2 e 3 dedos', S.gestures, function (v) { set('gestures', v); }, 'Toque com 2 dedos = desfazer · 3 dedos = refazer')
     ]));
+    var CV = S.conv || {};
+    wrap.appendChild(section('Conversão de escrita em texto', [
+      fldSel('Fonte padrão', [{ v: 'sans', t: 'Sans-serif' }, { v: 'serif', t: 'Com serifa' }, { v: 'mono', t: 'Monoespaçada' }, { v: 'hand', t: 'Manuscrita' }], CV.ff || 'sans', function (v) { set('conv', Object.assign({}, S.conv || {}, { ff: v })); }),
+      U.slider('Tamanho padrão da letra', 10, 60, 1, CV.fs || 20, function (v) { set('conv', Object.assign({}, S.conv || {}, { fs: v })); }),
+      U.switchRow('Tamanho automático (pela altura da letra escrita)', !!CV.auto, function (v) { set('conv', Object.assign({}, S.conv || {}, { auto: v })); }, 'Selecione a escrita e toque em "Converter escrita em texto"')
+    ]));
     wrap.appendChild(section('Zoom e visualização', [
       U.switchRow('Zoom mínimo = largura da página', !!S.lockWidth, function (v) { set('lockWidth', v); }, 'A página nunca fica menor que a tela e fica sempre centralizada. O zoom para aumentar continua livre')
     ]));

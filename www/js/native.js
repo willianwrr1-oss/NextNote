@@ -48,6 +48,8 @@
     speechStart: function (lang) { return call('speechStart', { lang: lang || 'pt-BR' }); },
     speechStop: function () { return call('speechStop'); },
     speechOn: function (ev, fn) { var P = plug(); return P && P.addListener ? P.addListener(ev, fn) : null; },
+    /* reconhecimento de escrita à mão (ML Kit Digital Ink) */
+    inkRecognize: function (lines, lang) { return call('inkRecognize', { lines: lines, lang: lang || 'pt-BR' }); },
     onLaunch: function (fn) { var P = plug(); if (P && P.addListener) P.addListener('launch', fn); }
   };
   G.Native = N;

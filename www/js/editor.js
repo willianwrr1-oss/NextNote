@@ -325,6 +325,7 @@
     var items = [
       { icon: 'image', text: 'Inserir imagem…', onclick: pickImage },
       { icon: 'lasso', text: 'Selecionar tudo', onclick: function () { eng.selectAll(); } },
+      { icon: 'convert', text: 'Converter escrita da página em texto…', onclick: function () { eng.clearSelection(); if (G.Ink) G.Ink.open(eng); } },
       '-',
       { icon: 'copy', text: 'Duplicar página', onclick: duplicatePage },
       { icon: 'trash', text: 'Limpar página', onclick: clearPage },
@@ -543,8 +544,8 @@
   function showSelBar(info) {
     if (!info) { selBar.classList.add('hidden'); return; }
     selBar.classList.remove('hidden');
-    if (!selBar._built || selBar._n !== info.n || selBar._single !== info.single) {
-      selBar.innerHTML = ''; selBar._built = 1; selBar._n = info.n; selBar._single = info.single;
+    if (!selBar._built || selBar._n !== info.n || selBar._single !== info.single || selBar._ink !== !!info.hasInk) {
+      selBar.innerHTML = ''; selBar._built = 1; selBar._n = info.n; selBar._single = info.single; selBar._ink = !!info.hasInk;
       var colorB = h('button', { class: 'ibtn', title: 'Mudar cor', html: '<i class="cbig sm"></i>' });
       colorB.addEventListener('click', function () {
         var m = U.modal('Cor da seleção', h('div', null, App.swatches(BASIC.concat(PASTEL), null, function (c) { eng.selColor(c); m.close(); })), { cls: 'small' });
@@ -552,6 +553,7 @@
       if (info.single !== 'im') selBar.appendChild(colorB);
       if (info.single === 'tx') selBar.appendChild(U.ibtn('text', 'Editar texto', function () { eng.selEditText(); }));
       if (info.single === 'im') { selBar.appendChild(U.ibtn('crop', 'Recortar e ajustar imagem', function () { editImage('crop'); })); selBar.appendChild(U.ibtn('move', 'Tamanho e posição', function () { editImage('place'); })); }
+      if (info.hasInk) selBar.appendChild(U.ibtn('convert', 'Converter escrita em texto', function () { if (G.Ink) G.Ink.open(eng); }));
       selBar.appendChild(U.ibtn('copy', 'Duplicar', function () { eng.selDuplicate(); }));
       selBar.appendChild(U.ibtn('totop', 'Trazer para frente', function () { eng.selOrder(true); }));
       selBar.appendChild(U.ibtn('tobottom', 'Enviar para trás', function () { eng.selOrder(false); }));

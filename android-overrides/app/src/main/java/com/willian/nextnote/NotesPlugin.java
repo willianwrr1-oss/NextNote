@@ -21,6 +21,18 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import java.util.ArrayList;
+import com.google.mlkit.common.model.DownloadConditions;
+import com.google.mlkit.common.model.RemoteModelManager;
+import com.google.mlkit.vision.digitalink.DigitalInkRecognition;
+import com.google.mlkit.vision.digitalink.DigitalInkRecognitionModel;
+import com.google.mlkit.vision.digitalink.DigitalInkRecognitionModelIdentifier;
+import com.google.mlkit.vision.digitalink.DigitalInkRecognizer;
+import com.google.mlkit.vision.digitalink.DigitalInkRecognizerOptions;
+import com.google.mlkit.vision.digitalink.Ink;
+import com.google.mlkit.vision.digitalink.RecognitionContext;
+import com.google.mlkit.vision.digitalink.WritingArea;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.Window;
@@ -512,6 +524,89 @@ public class NotesPlugin extends Plugin {
         try {
             if (sr != null) sr.destroy();
         } catch (Exception ignored) {
+        }
+    }
+
+
+    // ------------------------------------------------------------------ escrita à mão -> texto (ML Kit Digital Ink)
+    private DigitalInkRecognizer inkRec;
+    private String inkLang = "";
+
+    @PluginMethod
+    public void inkRecognize(PluginCall call) {
+        final String lang = call.getString("lang", "pt-BR");
+        final JSArray lines = call.getArray("lines");
+        if (lines == null || lines.length() == 0) {
+            call.reject("Sem escrita para reconhecer");
+            return;
+        }
+        try {
+            final DigitalInkRecognitionModelIdentifier id = DigitalInkRecognitionModelIdentifier.fromLanguageTag(lang);
+            if (id == null) {
+                call.reject("Idioma não suportado: " + lang);
+                return;
+            }
+            final DigitalInkRecognitionModel model = DigitalInkRecognitionModel.builder(id).build();
+            final RemoteModelManager mm = RemoteModelManager.getInstance();
+            mm.isModelDownloaded(model).addOnSuccessListener(downloaded -> {
+                if (downloaded) {
+                    runInk(call, lines, model, lang);
+                } else {
+                    mm.download(model, new DownloadConditions.Builder().build())
+                            .addOnSuccessListener(v -> runInk(call, lines, model, lang))
+                            .addOnFailureListener(e -> call.reject("Não consegui baixar o idioma português. Conecte à internet e tente de novo."));
+                }
+            }).addOnFailureListener(e -> call.reject("Falha ao verificar o idioma: " + e.getMessage()));
+        } catch (Exception e) {
+            call.reject("Falha ao iniciar o reconhecimento: " + e.getMessage());
+        }
+    }
+
+    private void runInk(PluginCall call, JSArray lines, DigitalInkRecognitionModel model, String lang) {
+        try {
+            if (inkRec == null || !lang.equals(inkLang)) {
+                if (inkRec != null) inkRec.close();
+                inkRec = DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(model).build());
+                inkLang = lang;
+            }
+            final int n = lines.length();
+            final String[] out = new String[n];
+            inkLine(call, lines, 0, out);
+        } catch (Exception e) {
+            call.reject("Falha no reconhecimento: " + e.getMessage());
+        }
+    }
+
+    private void inkLine(PluginCall call, JSArray lines, int idx, String[] out) {
+        try {
+            if (idx >= lines.length()) {
+                JSArray arr = new JSArray();
+                for (String t : out) arr.put(t == null ? "" : t);
+                JSObject r = new JSObject();
+                r.put("lines", arr);
+                call.resolve(r);
+                return;
+            }
+            JSONObject line = lines.getJSONObject(idx);
+            JSONArray strokes = line.getJSONArray("strokes");
+            Ink.Builder ib = Ink.builder();
+            for (int i = 0; i < strokes.length(); i++) {
+                JSONArray flat = strokes.getJSONArray(i);
+                Ink.Stroke.Builder sb = Ink.Stroke.builder();
+                for (int k = 0; k + 2 < flat.length(); k += 3) {
+                    sb.addPoint(Ink.Point.create((float) flat.getDouble(k), (float) flat.getDouble(k + 1), (long) flat.getDouble(k + 2)));
+                }
+                ib.addStroke(sb.build());
+            }
+            RecognitionContext ctx = RecognitionContext.builder()
+                    .setWritingArea(new WritingArea((float) line.optDouble("w", 100), (float) line.optDouble("h", 40)))
+                    .build();
+            inkRec.recognize(ib.build(), ctx).addOnSuccessListener(result -> {
+                out[idx] = result.getCandidates().isEmpty() ? "" : result.getCandidates().get(0).getText();
+                inkLine(call, lines, idx + 1, out);
+            }).addOnFailureListener(e -> call.reject("Falha no reconhecimento: " + e.getMessage()));
+        } catch (Exception e) {
+            call.reject("Falha ao montar a escrita: " + e.getMessage());
         }
     }
 

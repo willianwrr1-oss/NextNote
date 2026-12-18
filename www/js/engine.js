@@ -338,9 +338,31 @@
       if (!sel) return null;
       var a = toScreen(sel.bb.x0, sel.bb.y0), b = toScreen(sel.bb.x1, sel.bb.y1);
       var objs = objsByIds(sel.ids);
-      return { n: sel.ids.length, x0: a.x, y0: a.y, x1: b.x, y1: b.y, single: objs.length === 1 ? objs[0].t : null };
+      return { n: sel.ids.length, x0: a.x, y0: a.y, x1: b.x, y1: b.y, single: objs.length === 1 ? objs[0].t : null, hasInk: objs.some(function (o) { return o.t === 's' && o.k !== 'marker'; }) };
     }
     self.selInfo = selInfo;
+    /* escrita à mão: da seleção ou, sem seleção, da página toda */
+    self.getInkStrokes = function () {
+      if (!page) return [];
+      var list = sel ? objsByIds(sel.ids) : page.objs;
+      return list.filter(function (o) { return o.t === 's' && o.k !== 'marker'; }).map(function (o) { return { id: o.id, pts: o.pts.slice() }; });
+    };
+    /* troca traços por uma caixa de texto (um único passo no histórico) */
+    self.replaceWithText = function (ids, sp) {
+      if (!page) return null;
+      endText(true);
+      var objs = objsByIds(ids), rm = objs.map(function (o) { return { o: clone(o), i: page.objs.indexOf(o) }; }).sort(function (a, b) { return a.i - b.i; });
+      var n = { id: uid(), t: 'tx', x: sp.x, y: sp.y, w: sp.w, txt: sp.txt, fs: sp.fs, c: sp.c, ff: sp.ff, b: !!sp.b, i: !!sp.i };
+      R.invalidate(n);
+      if (rm.length) removeIds(ids);
+      page.objs.push(n);
+      var a = { add: [{ o: n, i: page.objs.length - 1 }] };
+      if (rm.length) a.rm = rm;
+      commit(a);
+      var bb = R.bboxOf(n); n.h = n.h || (bb ? bb.y1 - bb.y0 : 60);
+      clearSel(); renderBase(); self.reveal(n);
+      return n;
+    };
     self.clearSelection = clearSel;
     self.selDelete = function () {
       if (!sel) return;

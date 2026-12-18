@@ -44,3 +44,10 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - No modo "Só a caneta", dedos movem a página e dão zoom e a palma é ignorada. Opção em Opções > Caneta: "Dedos no modo Só a caneta" (`cfg.fingerNav`): "Dedos movem e dão zoom (ignora palma)" (padrão) ou "Só com a ferramenta Mão" (estrito).
 - Sinais de palma: contato maior que o tamanho configurado; caneta por perto (janela de 1,2 s após o último evento); 2 pontos a menos de 90 px ou 3+ pontos ao mesmo tempo (descarta tudo e ignora toques por 1,5 s); palma que já estava na tela quando a caneta chega (cancelada).
 - Os gestos de toque de 2 e 3 dedos (desfazer/refazer) não valem neste modo.
+
+## Converter escrita à mão em texto (dez/2026)
+- Selecione a escrita com o laço e toque em "Converter escrita em texto" na barra da seleção (ou menu ⋯ > "Converter escrita da página em texto…", que usa a página toda). Abre um painel com o texto reconhecido, editável, e opções de fonte, tamanho (ou automático pela altura da letra), negrito, itálico e cor. Botões: "Substituir escrita" (um passo no histórico, desfazer devolve os traços) e "Inserir abaixo". Fonte e tamanho ficam como padrão (também em Opções > "Conversão de escrita em texto").
+- Reconhecimento: ML Kit Digital Ink, no aparelho, idioma pt-BR (`inkRecognize` em NotesPlugin.java; dependência `com.google.mlkit:digital-ink-recognition:18.1.0` adicionada por `tools/patch_android.py`). A primeira vez baixa o modelo do idioma (internet).
+- As linhas são separadas em JS (`js/ink.js`) e reconhecidas uma a uma; pingos e acentos soltos são juntados à linha mais próxima.
+- No navegador/protótipo não há reconhecedor: o painel abre vazio para testar formato e posição.
+- Limites: precisão depende da letra (letra de forma e bem espaçada rende mais); trecho em Java não compilado aqui.
