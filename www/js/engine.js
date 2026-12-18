@@ -3,7 +3,7 @@
   'use strict';
 
   var R = G.Render;
-  var PALM_MS = 450;
+  var PALM_MS = 1200;
 
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -60,6 +60,7 @@
       shape: { kind: 'line', c: '#1a1a1a', w: 2.2, a: 1, f: null },
       text: { fs: 20, c: '#1a1a1a', ff: 'sans', b: false, i: false },
       stab: 0.3, pressure: 1, straighten: true,
+      fingerNav: 'hand',      // no modo 'só caneta': 'hand' = dedos só com a ferramenta Mão; 'two' = também 2 dedos (move e zoom)
       palm: 'pen',            // 'pen' = só a caneta escreve; 'smart' = dedo escreve com rejeição de palma
       palmSize: 34,
       barrel: 'eraser',       // botão da caneta: eraser | lasso | none
@@ -864,6 +865,10 @@
 
     /* ---------- eventos de ponteiro ---------- */
     function penSeen(e) {
+      if (!penHover && !penDown && (touches.size || gest || (act && act.touch))) { // a caneta chegou: o que estava na tela era a palma
+        if (act && act.touch) cancelAct();
+        touches.clear(); gest = null;
+      }
       penHover = true; penLast = e.timeStamp || performance.now();
       clearTimeout(penTimer); penTimer = setTimeout(function () { penHover = false; }, 1500);
     }
@@ -922,9 +927,14 @@
           var big = Math.max(e.width || 0, e.height || 0);
           if (big > cfg.palmSize) return; // palma da mão
         }
+        if (cfg.palm === 'pen' && tool !== 'hand' && cfg.fingerNav !== 'two') return; // só caneta: dedos não mexem na página
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now, x0: e.clientX, y0: e.clientY, moved: false });
         try { host.setPointerCapture(e.pointerId); } catch (_) {}
         if (touches.size >= 2) {
+          if (cfg.palm === 'pen' && tool !== 'hand') { // sem Mão, só vale pinça com dedos bem separados (palma e dedos juntos não)
+            var ps = []; touches.forEach(function (q) { ps.push(q); });
+            if (Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) < 90 || touches.size > 2) { touches.delete(e.pointerId); return; }
+          }
           if (act && act.touch) cancelAct();
           if (!gest) gest = { t0: now, maxN: touches.size, moved: false };
           gest.maxN = Math.max(gest.maxN, touches.size);
@@ -936,6 +946,7 @@
           if (tt !== 'hand' && tt !== 'text' && tt !== 'lasso') { beginTool(e, tt, true); if (act) return; }
           if (tt === 'lasso' || tt === 'text') { beginTool(e, tt, true); return; }
         }
+        if (cfg.palm === 'pen' && tool !== 'hand') return; // um dedo isolado não move a página neste modo
         startPan(e); act.touch = true; act.finger = true; return;
       }
       if (e.pointerType === 'mouse' && e.button === 1) { try { host.setPointerCapture(e.pointerId); } catch (_) {} startPan(e); return; }
