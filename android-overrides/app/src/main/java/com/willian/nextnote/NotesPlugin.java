@@ -571,19 +571,20 @@ public class NotesPlugin extends Plugin {
             }
             final int n = lines.length();
             final String[] out = new String[n];
-            inkLine(call, lines, 0, out);
+            inkLine(call, lines, 0, out, new JSArray());
         } catch (Exception e) {
             call.reject("Falha no reconhecimento: " + e.getMessage());
         }
     }
 
-    private void inkLine(PluginCall call, JSArray lines, int idx, String[] out) {
+    private void inkLine(PluginCall call, JSArray lines, int idx, String[] out, JSArray cands) {
         try {
             if (idx >= lines.length()) {
                 JSArray arr = new JSArray();
                 for (String t : out) arr.put(t == null ? "" : t);
                 JSObject r = new JSObject();
                 r.put("lines", arr);
+                r.put("cands", cands);
                 call.resolve(r);
                 return;
             }
@@ -599,12 +600,15 @@ public class NotesPlugin extends Plugin {
                 ib.addStroke(sb.build());
             }
             RecognitionContext ctx = RecognitionContext.builder()
-                    .setPreContext("")
+                    .setPreContext(idx > 0 && out[idx - 1] != null ? (out[idx - 1].length() > 20 ? out[idx - 1].substring(out[idx - 1].length() - 20) : out[idx - 1]) : "")
                     .setWritingArea(new WritingArea((float) line.optDouble("w", 100), (float) line.optDouble("h", 40)))
                     .build();
             inkRec.recognize(ib.build(), ctx).addOnSuccessListener(result -> {
                 out[idx] = result.getCandidates().isEmpty() ? "" : result.getCandidates().get(0).getText();
-                inkLine(call, lines, idx + 1, out);
+                JSArray cl = new JSArray();
+                for (int ci = 0; ci < result.getCandidates().size() && ci < 6; ci++) cl.put(result.getCandidates().get(ci).getText());
+                cands.put(cl);
+                inkLine(call, lines, idx + 1, out, cands);
             }).addOnFailureListener(e -> call.reject("Falha no reconhecimento: " + e.getMessage()));
         } catch (Exception e) {
             call.reject("Falha ao montar a escrita: " + e.getMessage());

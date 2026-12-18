@@ -23,14 +23,15 @@
     var items = strokes.map(function (s, n) { var b = bbox(s.pts); return { s: s, n: n, b: b, cy: (b.y0 + b.y1) / 2 }; });
     items.sort(function (a, b) { return a.cy - b.cy; });
     var lines = [];
+    /* altura típica de um traço (mediana): o traço comprido de uma letra (um "/" ou "l" alto) não pode juntar duas linhas, por isso agrupa pelo centro */
+    var hs = items.map(function (it) { return it.b.y1 - it.b.y0; }).sort(function (a, b) { return a - b; });
+    var med = hs[Math.floor(hs.length / 2)] || 20, thr = Math.max(24, med * 1.0);
     items.forEach(function (it) {
-      var best = null;
-      for (var k = 0; k < lines.length; k++) {
-        var L = lines[k], pad = 0.4 * Math.max(L.y1 - L.y0, 16);
-        if (it.b.y1 >= L.y0 - pad && it.b.y0 <= L.y1 + pad) { best = L; break; }
-      }
-      if (!best) { best = { y0: it.b.y0, y1: it.b.y1, items: [] }; lines.push(best); }
+      var best = null, bd = 1e9;
+      for (var k = 0; k < lines.length; k++) { var d = Math.abs(it.cy - lines[k].cy); if (d <= thr && d < bd) { best = lines[k]; bd = d; } }
+      if (!best) { best = { y0: it.b.y0, y1: it.b.y1, items: [], cy: it.cy }; lines.push(best); }
       best.items.push(it); best.y0 = Math.min(best.y0, it.b.y0); best.y1 = Math.max(best.y1, it.b.y1);
+      best.cy = best.items.reduce(function (a, q) { return a + q.cy; }, 0) / best.items.length;
     });
     lines.sort(function (a, b) { return a.y0 - b.y0; });
     /* pingos e acentos soltos bem acima/abaixo: juntam-se à linha vizinha mais próxima */
@@ -72,6 +73,41 @@
         })
       };
     });
+  }
+
+  /* vocabulário conhecido: siglas/palavras do usuário e da página; serve para escolher entre as alternativas do reconhecedor */
+  function vocab(extraText) {
+    var set = {}, PT = G.PtBR || {};
+    function add(w) { w = String(w || '').toLowerCase(); if (w.length > 1) set[w] = 1; }
+    Object.keys(PT.DICT || {}).forEach(function (k) { k.split(/\s+/).forEach(add); });
+    var dw = (G.App && G.App.S().dictWords) || {};
+    Object.keys(dw).forEach(function (k) { k.split(/\s+/).forEach(add); String(dw[k]).split(/\s+/).forEach(add); });
+    String(extraText || '').split(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9]+/).forEach(add);
+    return set;
+  }
+  function norm(w) { return w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function pickCandidate(list, V, plainV) {
+    if (!list || !list.length) return '';
+    var best = list[0], bs = -1;
+    list.forEach(function (c, i) {
+      var ws = c.split(/\s+/).filter(Boolean), hit = 0;
+      ws.forEach(function (w) { var k = w.toLowerCase().replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9]/g, ''); if (V[k] || plainV[norm(k)]) hit++; });
+      var sc = hit - i * 0.35;
+      if (sc > bs + 1e-9) { bs = sc; best = c; }
+    });
+    return best;
+  }
+  /* aplica a escolha por vocabulário e corrige siglas (ssa → SSA) */
+  function refine(r, extraText) {
+    var V = vocab(extraText), plain = {}; Object.keys(V).forEach(function (k) { plain[norm(k)] = 1; });
+    var out = (r.lines || []).map(function (t, i) {
+      var c = r.cands && r.cands[i] && r.cands[i].length ? pickCandidate(r.cands[i], V, plain) : t;
+      return (G.PtBR && G.PtBR.dictionary) ? G.PtBR.dictionary(c, (G.App && G.App.S().dictWords) || {}) : c;
+    });
+    return { lines: out, cands: r.cands };
+  }
+  function pageWords(eng) {
+    try { return eng.getPage().objs.filter(function (o) { return o.t === 'tx' && o.txt; }).map(function (o) { return o.txt; }).join(' '); } catch (e) { return ''; }
   }
 
   function autoSize(lines) {
@@ -196,7 +232,7 @@
     }
     if (native) {
       status.textContent = 'Reconhecendo no aparelho… na primeira vez o app baixa o idioma português (precisa de internet).';
-      G.Native.inkRecognize(toNative(lines), 'pt-BR').then(function (r) { fill(r, 'no aparelho'); })
+      G.Native.inkRecognize(toNative(lines), 'pt-BR').then(function (r) { fill(refine(r, pageWords(eng)), 'no aparelho'); })
         .catch(function (e) { status.textContent = (e && e.message) || 'Falha no reconhecimento do aparelho.'; });
     } else viaClaude('', 'quick');
   }
@@ -205,7 +241,7 @@
     var lines = groupLines(strokes);
     if (!lines.length) return Promise.resolve('');
     var p = (G.Native && G.Native.isApp()) ? G.Native.inkRecognize(toNative(lines), 'pt-BR') : claudeRecognize(strokes, lines.length, 'quick', function () {});
-    return p.then(function (r) { return (r && r.lines || []).map(function (t) { return (t || '').trim(); }).filter(Boolean).join(' \n '); });
+    return p.then(function (r) { r = (r && r.cands) ? refine(r, '') : r; return (r && r.lines || []).map(function (t) { return (t || '').trim(); }).filter(Boolean).join(' \n '); });
   }
-  G.Ink = { recognize: recognize, open: open, groupLines: groupLines, _toNative: toNative };
+  G.Ink = { _refine: refine, recognize: recognize, open: open, groupLines: groupLines, _toNative: toNative };
 })(window);

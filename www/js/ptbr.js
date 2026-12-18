@@ -153,5 +153,5 @@
     if (/^(apagar|apague|exclua|excluir)\s+(a\s+)?[uú]ltima\s+palavra$/.test(t)) return base.replace(/\s+$/, '').replace(/\s*\S+$/, '') + ' ';
     return null;
   }
-  G.PtBR = { segment: segment, append: append, edit: edit, numbers: numbers, tidy: tidy, capitalize: capitalize, DICT: DICT };
+  G.PtBR = { segment: segment, append: append, edit: edit, numbers: numbers, tidy: tidy, capitalize: capitalize, DICT: DICT, dictionary: dictionary };
 })(window);

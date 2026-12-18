@@ -15,6 +15,7 @@
       { v: '1.5.0', itens: [
         'Tabelas editáveis: toque na célula para digitar, adicionar ou excluir linhas e colunas, cole do Excel, linha de total e exportação em CSV',
         'Fluxogramas: caixas (processo, decisão, início/fim, dados, documento) com setas que acompanham ao mover; criar fluxo a partir de uma lista',
+        'Converter escrita em texto mais preciso: linhas separadas pelo centro dos traços, linha anterior como contexto, escolha entre as alternativas do reconhecedor pelo seu vocabulário e siglas (ssa vira SSA)',
         'Corrigido: Converter escrita em texto falhava no aparelho com "Missing required properties: preContext"',
         'Menu ⋯ do editor agrupado (Inserir, Página, Gerenciar, Aparência) e com rolagem, pensado para o celular',
         'Busca na escrita à mão: indexa o que você escreveu com a caneta (Buscar → Indexar escrita à mão); a busca também lê tabelas e fluxogramas'
