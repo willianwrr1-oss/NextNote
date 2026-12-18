@@ -200,5 +200,12 @@
         .catch(function (e) { status.textContent = (e && e.message) || 'Falha no reconhecimento do aparelho.'; });
     } else viaClaude('', 'quick');
   }
-  G.Ink = { open: open, groupLines: groupLines, _toNative: toNative };
+  /* reconhece sem abrir janela (usado pelo índice de busca): devolve o texto corrido */
+  function recognize(strokes) {
+    var lines = groupLines(strokes);
+    if (!lines.length) return Promise.resolve('');
+    var p = (G.Native && G.Native.isApp()) ? G.Native.inkRecognize(toNative(lines), 'pt-BR') : claudeRecognize(strokes, lines.length, 'quick', function () {});
+    return p.then(function (r) { return (r && r.lines || []).map(function (t) { return (t || '').trim(); }).filter(Boolean).join(' \n '); });
+  }
+  G.Ink = { recognize: recognize, open: open, groupLines: groupLines, _toNative: toNative };
 })(window);

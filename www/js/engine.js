@@ -17,6 +17,7 @@
   function clone(o) {
     var c = Object.assign({}, o);
     if (o.pts) c.pts = o.pts.slice();
+    if (o.t === 'ck' || o.t === 'tb') return JSON.parse(JSON.stringify(o));
     return c;
   }
   function pointInPoly(x, y, poly) {
@@ -312,6 +313,7 @@
 
     /* ---------- seleção ---------- */
     function objsByIds(ids) {
+      if (page) R.setCur(page.objs);
       var set = new Set(ids);
       return page.objs.filter(function (o) { return set.has(o.id); });
     }
@@ -402,11 +404,36 @@
       var o = objsByIds(sel.ids)[0];
       if (o && o.t === 'tx') { clearSel(); editText(o); }
     };
+    /* ---------- checklist ---------- */
+    function ckTapAt(x, y, fromPen) {
+      if (!page) return false;
+      for (var i = page.objs.length - 1; i >= 0; i--) {
+        var o = page.objs[i], z = null;
+        if (o.t === 'ck') z = G.Ck.hit(o, x, y);
+        else if (!fromPen && o.t === 'tb') z = G.Tb.hit(o, x, y);
+        else if (!fromPen && o.t === 'nd') { var nb = R.bboxOf(o); if (x >= nb.x0 && x <= nb.x1 && y >= nb.y0 && y <= nb.y1) z = { z: 'node' }; }
+        if (z) { emit('cktap', o, z); return true; }
+      }
+      return false;
+    }
+    /* altera o checklist registrando no histórico (desfazer/refazer) */
+    self.ckApply = function (o, fn) {
+      var before = clone(o); fn(o); R.invalidate(o);
+      commit({ mod: [{ id: o.id, b: before, a: clone(o) }] }); renderBase(); topDirty = true; schedule();
+    };
+    self.addObj = function (o) {
+      page.objs.push(o); commit({ add: [{ o: o, i: page.objs.length - 1 }] }); renderBase();
+      self.reveal(o); return o;
+    };
+    self.toScreen = function (x, y) { var r = host.getBoundingClientRect(), q = toScreen(x, y); return { x: q.x + r.left, y: q.y + r.top }; };
+    self.selectedIds = function () { return sel ? sel.ids.slice() : []; };
+    self.selectObj = function (o) { tool = 'lasso'; emit('tool', 'lasso'); setSel([o]); };
     self.selectAll = function () { if (page) { tool = 'lasso'; emit('tool', 'lasso'); setSel(page.objs.slice()); } };
 
     function moveObj(o, dx, dy) {
       if (o.t === 's') { for (var i = 0; i < o.pts.length; i += 3) { o.pts[i] += dx; o.pts[i + 1] += dy; } }
       else if (o.t === 'sh') { o.x1 += dx; o.x2 += dx; o.y1 += dy; o.y2 += dy; }
+      else if (o.t === 'cn') { /* acompanha as caixas */ }
       else { o.x += dx; o.y += dy; }
       R.invalidate(o);
     }
@@ -420,12 +447,22 @@
         o.x1 = X(orig.x1); o.x2 = X(orig.x2); o.y1 = Y(orig.y1); o.y2 = Y(orig.y2); o.w = orig.w * s;
       } else if (o.t === 'tx') {
         o.x = X(orig.x); o.y = Y(orig.y); o.fs = orig.fs * s; o.w = orig.w * s;
+      } else if (o.t === 'cn') {
+        /* ligação: segue as caixas */
+      } else if (o.t === 'tb') {
+        o.x = X(orig.x); o.y = Y(orig.y); o.sc = (orig.sc || 1) * s;
+      } else if (o.t === 'nd') {
+        o.x = X(orig.x); o.y = Y(orig.y); o.w = orig.w * s; o.h = orig.h * s; o.fs = Math.max(8, orig.fs * s);
+      } else if (o.t === 'ck') {
+        o.x = X(orig.x); o.y = Y(orig.y); o.w = orig.w * s; o.sc = (orig.sc || 1) * s;
       } else { o.x = X(orig.x); o.y = Y(orig.y); o.w = orig.w * s; o.h = orig.h * s; }
       R.invalidate(o);
     }
 
     /* ---------- acerto ---------- */
     function hitObj(o, x, y, tol) {
+      R.setCur(page.objs);
+      if (o.t === 'cn') return G.Fl.distCn(o, page.objs, x, y) <= tol + 8;
       var b = R.bboxOf(o);
       if (x < b.x0 - tol || x > b.x1 + tol || y < b.y0 - tol || y > b.y1 + tol) return false;
       if (o.t === 's') {
@@ -466,6 +503,7 @@
       for (var idx = os.length - 1; idx >= 0; idx--) {
         var o = os[idx];
         if (!hitObj(o, x, y, r)) continue;
+        if (o.t === 'ck' || o.t === 'tb' || o.t === 'nd' || o.t === 'cn') continue; /* a borracha não apaga o checklist (use a seleção) */
         if (o.t !== 's' || mode === 'stroke') {
           os.splice(idx, 1); changedAny = true;
           if (er.added.has(o.id)) er.added.delete(o.id); else er.removed.set(o.id, o);
@@ -646,7 +684,7 @@
       var best = null, bestR = 0.4, strokes = [], mn = 8 / view.s;
       for (var j = 0; j < page.objs.length; j++) {
         var t = page.objs[j];
-        if (t === o) continue;
+        if (t === o || t.t === 'ck' || t.t === 'tb' || t.t === 'nd' || t.t === 'cn') continue;
         var b = R.bboxOf(t); if (!b) continue;
         var ow = Math.max(mn, b.x1 - b.x0), oh = Math.max(mn, b.y1 - b.y0);
         var ix = Math.min(x1, b.x1 + (ow - (b.x1 - b.x0)) / 2) - Math.max(x0, b.x0 - (ow - (b.x1 - b.x0)) / 2);
@@ -664,6 +702,8 @@
     function endDraw(e) {
       clearTimeout(act.hold);
       var o = act.obj;
+      if (o.pts.length <= 12 && o.k !== 'marker' && ckTapAt(o.pts[0], o.pts[1], true)) return; /* toque no checklist, não um ponto de tinta */
+      if (o.pts.length <= 12 && o.k === 'marker' && ckTapAt(o.pts[0], o.pts[1], true)) return;
       if (cfg.scribbleDel && !act.snapped && o.k !== 'marker' && isScribble(o)) {
         var tg = scribbleTarget(o);
         if (tg.length) {
@@ -821,7 +861,7 @@
       renderBase(); emit('textedit', false);
     }
     /* ---------- ditado: coloca o texto na página ---------- */
-    self.insertText = function (txt) {
+    self.insertText = function (txt, opts) {
       txt = String(txt || '').replace(/\s+$/, '');
       if (!txt) return null;
       if (editing) { // há uma caixa de texto aberta: acrescenta no cursor
@@ -835,6 +875,10 @@
         R.invalidate(o); commit({ mod: [{ id: o.id, b: before, a: clone(o) }] }); renderBase(); self.reveal(o); return 'append';
       }
       var c = cfg.text, m = 48, top = Math.max(m, (40 - view.ty) / view.s + 30);
+      if (opts && opts.below) { /* coloca abaixo de tudo o que já está na página */
+        var bot = 0; page.objs.forEach(function (q) { var bb = R.bboxOf(q); if (bb && bb.y1 > bot) bot = bb.y1; });
+        if (bot) top = Math.min(page.h - 80, Math.max(top, bot + 28));
+      }
       var n = { id: uid(), t: 'tx', x: m, y: top, w: page.w - 2 * m, txt: txt, fs: c.fs, c: c.c, ff: c.ff, b: !!c.b, i: !!c.i };
       R.invalidate(n); page.objs.push(n); commit({ add: [{ o: n, i: page.objs.length - 1 }] }); renderBase();
       var bb = R.bboxOf(n); n.h = n.h || (bb ? bb.y1 - bb.y0 : 60);
@@ -858,6 +902,7 @@
       renderBase(); tool = 'lasso'; emit('tool', 'lasso'); setSel([o]);
     };
     self.reveal = function (o) {
+      if (o.t === 'tb' || o.t === 'cn') { var rb = R.bboxOf(o); o = { x: rb.x0, y: rb.y0, w: rb.x1 - rb.x0, h: rb.y1 - rb.y0 }; }
       var a = toScreen(o.x, o.y), b = toScreen(o.x + o.w, o.y + o.h), m = 70;
       if (a.x >= m && b.x <= W - m && a.y >= m + 40 && b.y <= H - m) return;
       var cx = o.x + o.w / 2, cy = o.y + o.h / 2;
@@ -1034,7 +1079,7 @@
         case 'erase': eraseEnd(); hover = null; break;
         case 'shape': endShape(); break;
         case 'lasso': case 'move': case 'scale': endLasso(e); break;
-        case 'pan': renderBase(); break;
+        case 'pan': renderBase(); if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < 8 && !(gest && gest.moved)) { var tp = toPage(e); ckTapAt(tp.x, tp.y, false); } break;
         case 'text':
           if (Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 8) editText(a.hit, a.pt.x, a.pt.y);
           break;

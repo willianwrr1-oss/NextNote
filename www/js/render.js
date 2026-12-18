@@ -6,9 +6,11 @@
   var imgCache = {};
   var onImageLoad = null;
 
-  function invalidate(o) { bbCache.delete(o); }
+  var cur = [];
+  function invalidate(o) { bbCache.delete(o); if (G.Ck) G.Ck.drop(o); if (G.Tb) G.Tb.drop(o); }
 
   function bboxOf(o) {
+    if (o.t === 'cn') return G.Fl.bboxCn(o, cur);
     var b = bbCache.get(o);
     if (b) return b;
     var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i, pad = 0;
@@ -28,6 +30,12 @@
       x0 = o.x; y0 = o.y; x1 = o.x + m.w; y1 = o.y + m.h;
     } else if (o.t === 'im') {
       x0 = o.x; y0 = o.y; x1 = o.x + o.w; y1 = o.y + o.h;
+    } else if (o.t === 'ck') {
+      var cb = G.Ck.bbox(o); x0 = cb.x0; y0 = cb.y0; x1 = cb.x1; y1 = cb.y1;
+    } else if (o.t === 'tb') {
+      var tbb = G.Tb.bbox(o); x0 = tbb.x0; y0 = tbb.y0; x1 = tbb.x1; y1 = tbb.y1;
+    } else if (o.t === 'nd') {
+      x0 = o.x; y0 = o.y; x1 = o.x + o.w; y1 = o.y + o.h; pad = 2;
     }
     b = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
     bbCache.set(o, b);
@@ -246,6 +254,10 @@
       case 'sh': drawShape(ctx, o); break;
       case 'tx': drawText(ctx, o); break;
       case 'im': drawImageObj(ctx, o); break;
+      case 'ck': G.Ck.draw(ctx, o); break;
+      case 'tb': G.Tb.draw(ctx, o); break;
+      case 'nd': G.Fl.drawNode(ctx, o); break;
+      case 'cn': G.Fl.drawCn(ctx, o, cur); break;
     }
   }
 
@@ -256,11 +268,15 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
     if (!opt.transparent) { ctx.fillStyle = page.bg || '#ffffff'; ctx.fillRect(0, 0, W, H); }
+    if (page.bgImg && page.bgImg.src) {
+      var bi = getImage(page.bgImg.src);
+      if (bi._ok || (bi.complete && bi.naturalWidth)) ctx.drawImage(bi, 0, 0, W, H);
+    }
     if (!opt.noTemplate) {
       G.Tpl.draw(ctx, W, H, page.tpl, page.bg, opt.extras, opt.minW);
       G.Tpl.drawReminderMarks(ctx, W, H, page.tpl, page.bg, opt.extras);
     }
-    var v = opt.view, os = page.objs;
+    var v = opt.view, os = page.objs; cur = os;
     for (var i = 0; i < os.length; i++) {
       var o = os[i];
       if (v) { var b = bboxOf(o); if (b.x1 < v.x0 || b.x0 > v.x1 || b.y1 < v.y0 || b.y0 > v.y1) continue; }
@@ -271,7 +287,7 @@
   }
 
   G.Render = {
-    drawImageLike: drawImageLike, drawObj: drawObj, drawPage: drawPage, bboxOf: bboxOf, invalidate: invalidate,
+    drawImageLike: drawImageLike, drawObj: drawObj, drawPage: drawPage, bboxOf: bboxOf, invalidate: invalidate, setCur: function (os) { cur = os || []; },
     measureText: measureText, fontStr: fontStr, FONTS: FONTS, seeded: seeded,
     setImageLoadHandler: function (fn) { onImageLoad = fn; }
   };

@@ -75,6 +75,7 @@
     clock: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2',
     crop: 'M7 3v14h14M3 7h14v14',
     move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+    tools: 'M6 3h12v18H6zM8.5 6.5h7v3h-7zM9 13h.01M12 13h.01M15 13h.01M9 17h.01M12 17h.01M15 17h.01',
     drag: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01'
   };
   function icon(n, size, sw) {
@@ -144,6 +145,7 @@
     var m = h('div', { class: 'ctx-menu' });
     items.forEach(function (it) {
       if (it === '-') { m.appendChild(h('div', { class: 'sep' })); return; }
+      if (it.head) { m.appendChild(h('div', { class: 'mhead', text: it.head })); return; }
       m.appendChild(h('button', {
         class: 'mi ' + (it.danger ? 'danger' : ''), html: (it.icon ? icon(it.icon, 18) : '') + '<span>' + it.text + '</span>',
         onclick: function () { closeMenus(); it.onclick(); }

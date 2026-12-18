@@ -4,7 +4,7 @@
   var U = G.UI, h = U.h, I = U.icon, App = G.App, Tpl = G.Tpl, Al = G.Alerts, R = G.Render;
   var pad = Tpl.pad;
 
-  var ed, eng, host, stage, pop, selBar, stripEl, titleEl, pageLbl, zoomLbl, undoB, redoB, palmB, bellB, toolsEl, saveB, micB;
+  var ed, eng, host, stage, pop, selBar, stripEl, titleEl, pageLbl, zoomLbl, undoB, redoB, palmB, bellB, toolsEl, saveB, micB, favB;
   var cur = null, pages = [], idx = 0, toolBtns = {}, openTool = null, thumbTimer = 0, toolSave = 0;
 
   var BASIC = ['#1a1a1a', '#4d4d4d', '#8c8c8c', '#ffffff', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00acc1', '#1e88e5', '#3949ab', '#8e24aa', '#d81b60', '#6d4c41'];
@@ -88,11 +88,15 @@
     var zin = U.ibtn('plus', 'Aumentar zoom', function () { eng.zoomBy(1.25); });
     bellB = U.ibtn('bell', 'Lembretes do dia', dayReminders, 'hide-nb');
     var fmtB = U.ibtn('layout', 'Formato e modelo da página', pageSettings);
+    favB = U.ibtn('star', 'Favoritar esta página', function () {
+      if (!cur) return; var pg = pages[idx]; var on = G.Lib.togglePageFav(cur.kind, cur.ref, pg.id);
+      refreshFav(); U.toast(on ? 'Página adicionada aos favoritos' : 'Página removida dos favoritos');
+    }, 'favb');
     var pagesB = U.ibtn('pages', 'Painel de páginas', toggleStrip);
     var expB = U.ibtn('export', 'Exportar PDF', function () { App.openExport(); });
     var moreB = U.ibtn('more', 'Mais opções', function (e) { moreMenu(e.currentTarget); });
     var topbar = h('header', { class: 'ed-top' }, back, titleEl, h('div', { class: 'grow' }), saveB, micB, palmB, h('div', { class: 'brk' }), h('div', { class: 'sepv' }), undoB, redoB,
-      h('div', { class: 'sepv' }), prev, pageLbl, next, addB, h('div', { class: 'sepv hide-s' }), zout, zoomLbl, zin, h('div', { class: 'sepv hide-s' }), bellB, fmtB, pagesB, expB, moreB);
+      h('div', { class: 'sepv' }), prev, pageLbl, next, addB, h('div', { class: 'sepv hide-s' }), zout, zoomLbl, zin, h('div', { class: 'sepv hide-s' }), bellB, fmtB, favB, pagesB, expB, moreB);
 
     toolsEl = h('aside', { class: 'ed-tools' });
     TOOLS.forEach(function (t) {
@@ -129,6 +133,7 @@
       clearTimeout(thumbTimer); thumbTimer = setTimeout(updateThumb, 700);
     });
     eng.on('hist', function () { undoB.disabled = !eng.canUndo(); redoB.disabled = !eng.canRedo(); });
+    eng.on('cktap', function (o, z) { if (o.t === 'tb') G.Tb.editCell(eng, o, z); else if (o.t === 'nd') editNode(o); else G.Ck.tap(eng, o, z); });
     eng.on('scribble', function () { U.toast('Objeto apagado pelo rabisco. Toque em desfazer para voltar', 3000); });
     eng.on('view', function (v) { zoomLbl.textContent = Math.round(v.s * 100) + '%'; });
     eng.on('tool', function () { refreshTools(); });
@@ -230,7 +235,13 @@
       titleEl.innerHTML = I('calendar', 18) + '<b>' + Tpl.DIAS[d.getDay()].split('-')[0].replace(/^./, function (s) { return s.toUpperCase(); }) + ', ' + d.getDate() + ' ' + Tpl.MESES[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear() + '</b>';
     }
     pageLbl.textContent = (idx + 1) + ' / ' + pages.length;
+    refreshFav();
   }
+  function refreshFav() {
+    if (!favB || !cur || !pages[idx]) return;
+    var on = G.Lib.isPageFav(pages[idx].id); favB.classList.toggle('on', on); favB.title = on ? 'Remover esta página dos favoritos' : 'Favoritar esta página';
+  }
+  App.curPage = function () { return cur ? { kind: cur.kind, ref: cur.ref, doc: cur.doc, page: pages[idx], idx: idx } : null; };
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function titleClick() {
@@ -267,6 +278,67 @@
     setPageIndex(idx + 1);
     U.toast('Página ' + (idx + 1) + ' criada');
   }
+  /* checklist: nova página, edição e reinício */
+  function newChecklistPage() {
+    G.Ck.builder({ title: 'Nova página de checklist', okText: 'Criar página', onSave: function (c) {
+      var base = pages[idx];
+      var np = G.Store.newPage({ w: base.w, h: base.h, bg: '#ffffff', tpl: { id: 'blank' } });
+      G.Ck.fit(c, np); np.objs.push(c);
+      G.Store.savePage(np, true);
+      pages.splice(idx + 1, 0, np); cur.doc.pages = pages.map(function (p) { return p.id; }); cur.doc.touched = true; App.save();
+      setPageIndex(idx + 1); U.toast('Página de checklist criada');
+    } });
+  }
+  async function importPages() {
+    eng.endText();
+    var r = await G.Imp.choose(); if (!r) return;
+    r.pages.forEach(function (p, k) { G.Store.savePage(p, true); pages.splice(idx + 1 + k, 0, p); });
+    cur.doc.pages = pages.map(function (p) { return p.id; }); cur.doc.touched = true; App.save();
+    setPageIndex(idx + 1); U.toast(r.pages.length + (r.pages.length === 1 ? ' página importada' : ' páginas importadas'));
+  }
+  async function scanPages() {
+    eng.endText();
+    var r = await G.Scan.run(); if (!r) return;
+    r.pages.forEach(function (p, k) { G.Store.savePage(p, true); pages.splice(idx + 1 + k, 0, p); });
+    cur.doc.pages = pages.map(function (p) { return p.id; }); cur.doc.touched = true; App.save();
+    setPageIndex(idx + 1); U.toast(r.pages.length + (r.pages.length === 1 ? ' folha digitalizada' : ' folhas digitalizadas'));
+  }
+  function removeBgImg() {
+    U.confirm('Remover fundo', 'Remove o PDF ou a imagem ao fundo desta página. As suas anotações ficam.', 'Remover', function () {
+      var p = pages[idx]; delete p.bgImg; delete p.pdfText; p.mod = Date.now(); G.Store.savePage(p, true); setPageIndex(idx);
+    }, true);
+  }
+  /* ---------- tabela e fluxograma ---------- */
+  function belowY(page) { var bot = 0; G.Render.setCur(page.objs); page.objs.forEach(function (q) { var b = G.Render.bboxOf(q); if (b && b.y1 > bot) bot = b.y1; }); return bot ? bot + 28 : Math.round(page.w * 0.06); }
+  function selObj() { var ids = eng.selectedIds ? eng.selectedIds() : []; return ids.length === 1 ? pages[idx].objs.filter(function (q) { return q.id === ids[0]; })[0] : null; }
+  function insertTable() {
+    eng.endText();
+    G.Tb.insertDialog(function (t) { var pg = pages[idx]; t.x = Math.round(pg.w * 0.06); t.y = belowY(pg); eng.addObj(t); eng.selectObj(t); });
+  }
+  function editNode(o) {
+    G.Fl.nodeDialog(o, function (v) { eng.ckApply(o, function (t) { t.txt = v.txt; t.k = v.k; t.c = v.c; if (v.k === 'circ') { t.w = t.h = Math.max(t.h, 54); } G.Fl.fitText(t); }); });
+  }
+  function insertNode() {
+    eng.endText(); var pg = pages[idx], n = G.Fl.node('proc', '', 0, 0);
+    G.Fl.nodeDialog(n, function (v) { n.txt = v.txt; n.k = v.k; n.c = v.c; if (v.k === 'dec') { n.w = 170; n.h = 100; } else if (v.k === 'circ') { n.w = n.h = 54; } G.Fl.fitText(n); n.x = Math.max(20, Math.round((pg.w - n.w) / 2)); n.y = belowY(pg); eng.addObj(n); eng.selectObj(n); }, 'Nova caixa do fluxograma');
+  }
+  function flowFromList() {
+    eng.endText(); var pg = pages[idx];
+    G.Fl.listDialog(function (txt) {
+      var objs = G.Fl.fromList(txt, pg.w, 0, belowY(pg));
+      if (!objs.length) return;
+      objs.forEach(function (o) { eng.addObj(o); });
+      U.toast('Fluxo criado: ' + objs.filter(function (o) { return o.t === 'nd'; }).length + ' caixas');
+    });
+  }
+  function editChecklist() {
+    var info = eng.selInfo(); var o = null;
+    pages[idx].objs.forEach(function (q) { if (q.t === 'ck' && eng.selectedIds && eng.selectedIds().indexOf(q.id) >= 0) o = q; });
+    if (!o) return;
+    G.Ck.builder({ ck: o, title: 'Editar checklist', okText: 'Aplicar', onSave: function (c) {
+      eng.ckApply(o, function (t) { var keep = { x: t.x, y: t.y, w: t.w, sc: t.sc, id: t.id, hv: t.hv, hist: t.hist }; Object.keys(t).forEach(function (k) { delete t[k]; }); Object.assign(t, c, keep); });
+    }, onRestart: function () { eng.ckApply(o, function (t) { G.Ck.restart(t); }); U.toast('Preenchimento reiniciado. O resultado ficou no histórico.'); } });
+  }
   function duplicatePage() {
     var base = pages[idx], np = JSON.parse(JSON.stringify(base)); np.id = G.Store.uid(); np.created = np.mod = Date.now();
     G.Store.savePage(np, true); pages.splice(idx + 1, 0, np); cur.doc.pages = pages.map(function (p) { return p.id; }); cur.doc.touched = true; App.save(); setPageIndex(idx + 1);
@@ -299,7 +371,7 @@
       App.thumbInto(cv, p, extrasFor(p), 130);
     });
     var acts = h('div', { class: 'strip-acts' },
-      U.ibtn('plus', 'Nova página', addPage), U.ibtn('copy', 'Duplicar página', duplicatePage),
+      U.ibtn('plus', 'Nova página', addPage), U.ibtn('check', 'Nova página de checklist', newChecklistPage), U.ibtn('copy', 'Duplicar página', duplicatePage),
       U.ibtn('back', 'Mover para cima', function () { movePage(-1); }, 'rot'), U.ibtn('fwd', 'Mover para baixo', function () { movePage(1); }, 'rot'), U.ibtn('trash', 'Excluir página', deletePage));
     stripEl.appendChild(h('div', { class: 'strip-head' }, h('b', null, 'Páginas'), U.ibtn('close', 'Fechar', toggleStrip)));
     stripEl.appendChild(acts); stripEl.appendChild(list);
@@ -325,19 +397,32 @@
 
   function moreMenu(anchor) {
     var items = [
+      { head: 'Inserir' },
       { icon: 'image', text: 'Inserir imagem…', onclick: pickImage },
       { icon: 'lasso', text: 'Selecionar tudo', onclick: function () { eng.selectAll(); } },
+      { icon: 'image', text: 'Importar PDF ou imagem…', onclick: importPages },
+      { icon: 'crop', text: 'Digitalizar documento…', onclick: scanPages },
+      pages[idx] && pages[idx].bgImg ? { icon: 'trash', text: 'Remover fundo importado desta página', onclick: removeBgImg } : null,
+      { icon: 'layout', text: 'Inserir tabela…', onclick: insertTable },
+      { icon: 'shape', text: 'Inserir caixa de fluxograma…', onclick: insertNode },
+      { icon: 'shape', text: 'Criar fluxograma a partir de lista…', onclick: flowFromList },
+      { icon: 'check', text: 'Nova página de checklist…', onclick: newChecklistPage },
+      { icon: 'check', text: 'Inserir checklist nesta página…', onclick: function () { eng.endText(); G.Ck.builder({ title: 'Inserir checklist', okText: 'Inserir', onSave: function (c) { G.Ck.fit(c, pages[idx], true); eng.addObj(c); } }); } },
+      { head: 'Página' },
+      { icon: 'tools', text: 'Ferramentas…', onclick: function () { eng.endText(); G.Tools.openInEditor(eng); } },
+      { icon: 'star', text: 'Etiquetas da página…', onclick: function () { var pg = pages[idx]; G.Lib.tagPicker('Etiquetas da página', pg.tags || [], function (v) { pg.tags = v; G.Store.savePage(pg, true); U.toast('Etiquetas salvas'); }); } },
+      { icon: 'text', text: 'Título da página…', onclick: function () { var pg = pages[idx]; U.prompt('Título da página', 'Título (ajuda na busca)', pg.title || '', 'Salvar', function (v) { pg.title = v; G.Store.savePage(pg, true); U.toast('Título salvo'); }); } },
       { icon: 'convert', text: 'Converter escrita da página em texto…', onclick: function () { eng.clearSelection(); if (G.Ink) G.Ink.open(eng); } },
-      '-',
+      { head: 'Gerenciar' },
       { icon: 'copy', text: 'Duplicar página', onclick: duplicatePage },
       { icon: 'trash', text: 'Limpar página', onclick: clearPage },
       { icon: 'trash', text: 'Excluir página', danger: true, onclick: deletePage },
-      '-',
+      { head: 'Aparência' },
       { icon: 'layout', text: App.S().topRows2 ? 'Barra superior em 1 linha' : 'Barra superior em 2 linhas', onclick: function () { App.setSetting('topRows2', !App.S().topRows2); App.applyToolbarPos(); } },
       { icon: 'layout', text: App.S().toolCols2 ? 'Barra de ferramentas em 1 coluna' : 'Barra de ferramentas em 2 colunas', onclick: function () { App.setSetting('toolCols2', !App.S().toolCols2); App.applyToolbarPos(); } },
       { icon: 'gear', text: 'Ajustes de escrita e palma…', onclick: function () { writingSettings(); } }
     ];
-    U.menu(anchor, items);
+    U.menu(anchor, items.filter(Boolean));
   }
 
   function writingSettings() {
@@ -554,7 +639,11 @@
       colorB.addEventListener('click', function () {
         var m = U.modal('Cor da seleção', h('div', null, App.swatches(BASIC.concat(PASTEL), null, function (c) { eng.selColor(c); m.close(); })), { cls: 'small' });
       });
-      if (info.single !== 'im') selBar.appendChild(colorB);
+      if (['im', 'ck', 'tb', 'nd', 'cn'].indexOf(info.single) < 0) selBar.appendChild(colorB);
+      if (info.single === 'tb') selBar.appendChild(U.ibtn('layout', 'Editar tabela', function () { var o = selObj(); if (o) G.Tb.style(eng, o); }));
+      if (info.single === 'nd') { selBar.appendChild(U.ibtn('text', 'Editar caixa', function () { var o = selObj(); if (o) editNode(o); })); selBar.appendChild(U.ibtn('arrow', 'Ligar a outra caixa', function () { var o = selObj(); if (o) G.Fl.connectDialog(eng, o, pages[idx].objs); })); }
+      if (info.single === 'cn') selBar.appendChild(U.ibtn('arrow', 'Editar ligação', function () { var o = selObj(); if (o) G.Fl.editCn(eng, o); }));
+      if (info.single === 'ck') selBar.appendChild(U.ibtn('check', 'Editar checklist', function () { editChecklist(); }));
       if (info.single === 'tx') selBar.appendChild(U.ibtn('text', 'Editar texto', function () { eng.selEditText(); }));
       if (info.single === 'im') { selBar.appendChild(U.ibtn('crop', 'Recortar e ajustar imagem', function () { editImage('crop'); })); selBar.appendChild(U.ibtn('move', 'Tamanho e posição', function () { editImage('place'); })); }
       if (info.hasInk) selBar.appendChild(U.ibtn('convert', 'Converter escrita em texto', function () { if (G.Ink) G.Ink.open(eng); }));

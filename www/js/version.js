@@ -12,6 +12,36 @@
     repo: stamp.repo || null,
     dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
+      { v: '1.5.0', itens: [
+        'Tabelas editáveis: toque na célula para digitar, adicionar ou excluir linhas e colunas, cole do Excel, linha de total e exportação em CSV',
+        'Fluxogramas: caixas (processo, decisão, início/fim, dados, documento) com setas que acompanham ao mover; criar fluxo a partir de uma lista',
+        'Menu ⋯ do editor agrupado (Inserir, Página, Gerenciar, Aparência) e com rolagem, pensado para o celular',
+        'Busca na escrita à mão: indexa o que você escreveu com a caneta (Buscar → Indexar escrita à mão); a busca também lê tabelas e fluxogramas'
+      ] },
+      { v: '1.4.0', itens: [
+        'Digitalizar documento: foto da folha, cantos automáticos ajustáveis, correção de perspectiva e filtros (documento, cor, cinza, preto e branco)',
+        'Controle de despesas: pessoal ou corporativa, moeda e câmbio, recorrentes, comprovante, limites mensais, resumo e CSV/PDF',
+        'Controle de viagens: roteiro com alerta, despesas, diárias, km, adiantamento e PDF de prestação de contas'
+      ] },
+      { v: '1.3.0', itens: [
+        'Importar PDF ou imagem: cada página vira uma página do caderno, com o arquivo travado ao fundo para escrever por cima',
+        'Escolha das páginas do PDF e da qualidade; funciona sem internet',
+        'Busca encontra o texto do PDF importado',
+        'Remover o fundo importado de uma página pelo menu ⋯'
+      ] },
+      { v: '1.2.0', itens: [
+        'Checklist interativo: toque marca caixa, OK/NOK/NA, Sim/Não, nota, número com limites e texto',
+        'Resultado automático (aprovado, reprovado, em andamento) com item crítico e pontuação mínima',
+        'Modelos prontos (recebimento, 5S, partida de linha, reunião, viagem) e modelos próprios',
+        'Criar caderno de checklist, página de checklist ou inserir em página existente; reiniciar com histórico'
+      ] },
+      { v: '1.1.0', itens: [
+        'Favoritos: estrela em cadernos, páginas e ferramentas, com aba própria',
+        'Etiquetas coloridas em cadernos e páginas, com filtro',
+        'Busca em tudo: cadernos, páginas (texto digitado e título), agenda, lembretes e cálculos',
+        'Ferramentas: data juliana (DDDAA), contador de dias úteis, juros simples e compostos, Price e SAC, conversor de unidades',
+        'Inserir o resultado de uma ferramenta direto na página do caderno'
+      ] },
       { v: '1.0.0', itens: [
         'Cadernos com várias páginas, 14 modelos e espaçamento de linhas ajustável',
         'Canetas, pincel, lápis, marca-texto, borracha, laço, texto e formas',

@@ -132,8 +132,18 @@
     return Promise.all(fns.map(function (f) { return f(); }));
   }
 
+  /* anexos (comprovantes): imagens guardadas à parte, fora do meta */
+  function putBlob(id, dataUrl) { return kvSet('b:' + id, dataUrl); }
+  function getBlob(id) { return kvGet('b:' + id); }
+  function delBlob(id) { return kvDel('b:' + id); }
+  function blobIds() {
+    var ids = [], e = meta && meta.exp && meta.exp.items || [];
+    e.forEach(function (x) { if (x.rec) ids.push(x.rec); });
+    return ids;
+  }
   async function exportAll() {
-    var out = { app: 'anotacoes-pro', v: 1, at: new Date().toISOString(), meta: meta, pages: {} };
+    var out = { app: 'anotacoes-pro', v: 1, at: new Date().toISOString(), meta: meta, pages: {}, blobs: {} };
+    for (var bid of blobIds()) { var bv = await getBlob(bid); if (bv) out.blobs[bid] = bv; }
     var ids = new Set();
     meta.notebooks.forEach(function (n) { n.pages.forEach(function (i) { ids.add(i); }); });
     Object.keys(meta.days).forEach(function (k) { meta.days[k].pages.forEach(function (i) { ids.add(i); }); });
@@ -148,6 +158,7 @@
     var ks = await kvKeys();
     for (var k of ks) if (String(k).indexOf('p:') === 0) await kvDel(k);
     for (var id in d.pages) { pages.set(id, d.pages[id]); await kvSet('p:' + id, d.pages[id]); }
+    for (var bk in (d.blobs || {})) await kvSet('b:' + bk, d.blobs[bk]);
     await saveMeta(true);
   }
   async function wipe() {
@@ -160,9 +171,11 @@
   G.Store = {
     init: init, meta: function () { return meta; }, saveMeta: saveMeta,
     newPage: newPage, savePage: savePage, loadPage: loadPage, dropPage: dropPage,
+    putBlob: putBlob, getBlob: getBlob, delBlob: delBlob,
     exportAll: exportAll, importAll: importAll, wipe: wipe, flush: flush,
     onChange: function (f) { listeners.push(f); },
     beginDraft: beginDraft, draftInfo: draftInfo, commitDraft: commitDraft, discardDraft: discardDraft,
+    _pages: function () { return pages; },
     uid: uid, DEFAULTS: DEFAULTS, backend: function () { return backend; }
   };
 })(window);

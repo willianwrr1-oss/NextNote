@@ -107,8 +107,8 @@
   function buildHome() {
     home = h('div', { id: 'home' });
     var rail = h('nav', { class: 'rail' }, h('div', { class: 'logo', html: G.BrandIcon(48), title: 'NextNote' }));
-    [['nb', 'notebook', 'Cadernos'], ['ag', 'calendar', 'Agenda'], ['set', 'gear', 'Opções']].forEach(function (t) {
-      rail.appendChild(h('button', { class: 'rbtn', 'data-t': t[0], html: I(t[1], 24) + '<span>' + t[2] + '</span>', onclick: function () { tab = t[0]; renderTab(); } }));
+    [['nb', 'notebook', 'Cadernos'], ['fav', 'star', 'Favoritos'], ['bus', 'search', 'Buscar'], ['ag', 'calendar', 'Agenda'], ['fer', 'tools', 'Ferramentas'], ['set', 'gear', 'Opções']].forEach(function (t) {
+      rail.appendChild(h('button', { class: 'rbtn', 'data-t': t[0], html: I(t[1], 24) + '<span>' + t[2] + '</span>', onclick: function () { if (t[0] === 'fer' && tab !== 'fer') G.Lib.resetTool(); tab = t[0]; renderTab(); } }));
     });
     main = h('main', { id: 'homeMain' });
     home.appendChild(rail); home.appendChild(main);
@@ -117,29 +117,43 @@
   function renderTab() {
     home.querySelectorAll('.rbtn').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
     main.innerHTML = '';
-    if (tab === 'nb') renderNotebooks(); else if (tab === 'ag') renderAgenda(); else renderSettings();
+    if (tab === 'nb') renderNotebooks(); else if (tab === 'ag') renderAgenda(); else if (tab === 'fav') G.Lib.renderFavorites(main); else if (tab === 'bus') G.Lib.renderSearch(main); else if (tab === 'fer') G.Lib.renderTools(main); else renderSettings();
   }
+  App.notebookCard = function (n) { return notebookCard(n); };
+  App.setAgendaDay = function (key) { try { var d = Al.parseKey(key); agState.sel = key; agState.month = new Date(d.getFullYear(), d.getMonth(), 1); } catch (e) {} };
   App.refreshHome = function () { if (home && !home.classList.contains('hidden')) renderTab(); };
 
   /* ---------- cadernos ---------- */
-  var query = '';
+  var query = '', nbTagFilter = [];
   function renderNotebooks() {
     var M = App.meta();
     var search = h('input', { class: 'inp search', placeholder: 'Buscar caderno…', value: query, type: 'search' });
     var head = h('header', { class: 'home-head' }, h('div', null, h('h1', null, 'Meus cadernos'), h('p', null, M.notebooks.length + (M.notebooks.length === 1 ? ' caderno' : ' cadernos'))),
       h('div', { class: 'grow' }), search,
+      h('button', { class: 'btn', html: I('star', 18) + ' Etiquetas', onclick: function () { G.Lib.tagPicker('Etiquetas', [], function () { renderTab(); }, true); } }),
+      h('button', { class: 'btn', html: I('check', 18) + ' Novo checklist', onclick: newChecklist }),
+      h('button', { class: 'btn', html: I('image', 18) + ' Importar PDF/imagem', onclick: function () { G.Imp.newNotebook(); } }),
+      h('button', { class: 'btn', html: I('crop', 18) + ' Digitalizar', onclick: function () { G.Scan.newNotebook(); } }),
       h('button', { class: 'btn primary', html: I('plus', 18) + ' Novo caderno', onclick: newNotebookModal }));
+    var tagBar = h('div', { class: 'sfilters' });
+    nbTagFilter = nbTagFilter.filter(function (id) { return G.Lib.tagById(id); });
+    G.Lib.tags().forEach(function (t) {
+      var b = h('button', { class: 'tchip tg' + (nbTagFilter.indexOf(t.id) >= 0 ? ' on' : ''), style: { '--tg': t.color }, text: t.name });
+      b.addEventListener('click', function () { var k = nbTagFilter.indexOf(t.id); if (k >= 0) nbTagFilter.splice(k, 1); else nbTagFilter.push(t.id); b.classList.toggle('on', k < 0); fill(); });
+      tagBar.appendChild(b);
+    });
     var grid = h('div', { class: 'nb-grid' });
     function fill() {
       grid.innerHTML = '';
       var list = M.notebooks.slice().sort(function (a, b) { return (b.mod || 0) - (a.mod || 0); })
-        .filter(function (n) { return !query || n.name.toLowerCase().indexOf(query.toLowerCase()) >= 0; });
+        .filter(function (n) { return !query || n.name.toLowerCase().indexOf(query.toLowerCase()) >= 0; })
+        .filter(function (n) { return nbTagFilter.every(function (id) { return (n.tags || []).indexOf(id) >= 0; }); });
       grid.appendChild(h('button', { class: 'nb-card new', onclick: newNotebookModal, html: '<div class="nb-new">' + I('plus', 36) + '<span>Novo caderno</span></div>' }));
       list.forEach(function (n) { grid.appendChild(notebookCard(n)); });
-      if (!list.length && query) grid.appendChild(h('p', { class: 'empty' }, 'Nenhum caderno encontrado.'));
+      if (!list.length && (query || nbTagFilter.length)) grid.appendChild(h('p', { class: 'empty' }, 'Nenhum caderno encontrado.'));
     }
     search.addEventListener('input', function () { query = search.value; fill(); });
-    main.appendChild(head); main.appendChild(grid); fill();
+    main.appendChild(head); if (G.Lib.tags().length) main.appendChild(tagBar); main.appendChild(grid); fill();
     if (!M.notebooks.length) main.appendChild(h('div', { class: 'welcome' },
       h('h3', null, 'Bem-vindo ao NextNote'),
       h('p', null, 'Crie um caderno para escrever à mão com a caneta do tablet, ou abra a Agenda para anotar por dia e horário e programar alertas.')));
@@ -148,7 +162,10 @@
     var cv = h('canvas', { class: 'nb-thumb' });
     var card = h('div', { class: 'nb-card', style: { '--cover': n.color || COVERS[0] }, tabindex: 0 },
       h('div', { class: 'nb-spine' }), h('div', { class: 'nb-paper' }, cv),
-      h('div', { class: 'nb-info' }, h('b', null, n.name), h('span', null, n.pages.length + (n.pages.length === 1 ? ' página' : ' páginas') + ' · ' + fmtDate(n.mod || n.created))));
+      h('div', { class: 'nb-info' }, h('b', null, n.name), h('span', null, n.pages.length + (n.pages.length === 1 ? ' página' : ' páginas') + ' · ' + fmtDate(n.mod || n.created)), (n.tags && n.tags.length) ? G.Lib.tagChips(n.tags, 3) : null));
+    var fav = h('button', { class: 'ibtn nb-fav' + (n.fav ? ' on' : ''), html: I('star', 20), title: n.fav ? 'Remover dos favoritos' : 'Favoritar', 'aria-label': 'Favorito' });
+    fav.addEventListener('click', function (e) { e.stopPropagation(); G.Lib.toggleNbFav(n); renderTab(); });
+    card.appendChild(fav);
     var more = h('button', { class: 'ibtn nb-more', html: I('more'), 'aria-label': 'Opções' });
     more.addEventListener('click', function (e) { e.stopPropagation(); nbMenu(more, n); });
     card.appendChild(more);
@@ -159,6 +176,8 @@
   function nbMenu(anchor, n) {
     U.menu(anchor, [
       { icon: 'notebook', text: 'Abrir', onclick: function () { App.openNotebook(n.id); } },
+      { icon: 'star', text: n.fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos', onclick: function () { G.Lib.toggleNbFav(n); renderTab(); } },
+      { icon: 'star', text: 'Etiquetas…', onclick: function () { G.Lib.tagPicker('Etiquetas do caderno', n.tags || [], function (v) { n.tags = v; n.mod = Date.now(); App.save(); renderTab(); }); } },
       { icon: 'text', text: 'Renomear', onclick: function () { U.prompt('Renomear caderno', 'Nome', n.name, 'Salvar', function (v) { n.name = v; n.mod = Date.now(); App.save(); renderTab(); }); } },
       { icon: 'star', text: 'Cor da capa', onclick: function () {
         var m = U.modal('Cor da capa', swatches(COVERS, n.color, function (c) { n.color = c; App.save(); m.close(); renderTab(); }), { cls: 'small' });
@@ -288,6 +307,17 @@
     });
   }
   App.newNotebookModal = newNotebookModal;
+  /* caderno novo já com uma página de checklist (continua rascunho até tocar em Salvar) */
+  function newChecklist() {
+    G.Ck.builder({ title: 'Novo checklist', okText: 'Criar checklist', onSave: function (c) {
+      var ps = App.paperSize(App.S().paper && App.S().paper !== 'keep' ? App.S().paper : 'A4', 'portrait');
+      var pg = G.Store.newPage({ w: ps.w, h: ps.h, bg: '#ffffff', tpl: { id: 'blank' } });
+      G.Ck.fit(c, pg); pg.objs.push(c);
+      var nb = { id: G.Store.uid(), name: c.title, color: COVERS[Math.floor(Math.random() * COVERS.length)], created: Date.now(), mod: Date.now(), pages: [pg.id], paper: 'A4', orient: 'portrait', bg: '#ffffff', tpl: 'blank', tplo: { id: 'blank' } };
+      G.Store.discardDraft(); G.Store.beginDraft(nb); G.Store.savePage(pg, true); App.save(); App.openNotebook(nb.id);
+    } });
+  }
+  App.newChecklist = newChecklist;
 
   /* ---------- agenda ---------- */
   function renderAgenda() {

@@ -451,5 +451,6 @@
         onApply: function (r) { ctx.update(o, r); } });
     }
   };
+  Photo.capture = camera; Photo.pickFile = fileFallback;
   G.Photo = Photo;
 })(window);

@@ -60,3 +60,57 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 ## Barra de ferramentas em 2 colunas (dez/2026)
 - Opções > "Barra de ferramentas em 2 colunas" (`toolCols2`) ou menu ⋯ do caderno. Nas posições esquerda/direita mostra 2 colunas sem rolar; embaixo vira 2 fileiras.
 - Barra superior em 2 linhas (`topRows2`): Opções > "Barra superior em 2 linhas" ou menu ⋯. Linha 1: voltar, título, Salvar, microfone, palma. Linha 2: desfazer/refazer, páginas, zoom, formato, painel, exportar, mais.
+
+## Lote A: favoritos, etiquetas, busca e ferramentas (dez/2026)
+**Novas abas na tela inicial:** Favoritos, Buscar e Ferramentas (além de Cadernos, Agenda e Opções).
+
+**Favoritos** (`js/library.js`)
+- Estrela no cartão do caderno (`n.fav`), no editor para a página aberta (`meta.favPages = [{pid, kind, ref, t}]`) e dentro de cada ferramenta (`meta.tools.fav`). A aba Favoritos junta os três tipos; tocar numa página favorita abre o caderno já nela.
+
+**Etiquetas**
+- `meta.tags = [{id, name, color}]`; `n.tags` no caderno e `page.tags` na página. Criar, renomear, trocar cor e apagar em qualquer janela de etiquetas (botão "Etiquetas" em Cadernos e Buscar). Filtro por etiqueta na tela Cadernos. No editor: menu ⋯ > "Etiquetas da página…" e "Título da página…".
+
+**Busca em tudo**
+- Índice em memória refeito a cada alteração: nomes de caderno, título e caixas de texto das páginas, lembretes (título e nota), cálculos salvos e nomes das etiquetas. Ignora acentos e maiúsculas; todas as palavras precisam aparecer. Filtros: tipo, só favoritos, etiquetas. A escrita à mão (traços) ainda NÃO entra na busca; está no roadmap.
+
+**Ferramentas** (`js/calc.js` = cálculo sem interface, `js/tools.js` = telas)
+- Cada ferramenta guarda o último estado em `meta.tools.st[ferramenta]`; "Salvar cálculo" grava uma cópia em `meta.tools.saves` (lista na aba Ferramentas); "Copiar resultado" e, dentro do caderno (menu ⋯ > "Ferramentas…"), "Inserir na página" (texto abaixo do que já existe, `eng.insertText(txt, {below:true})`).
+- **Data juliana:** formato de trabalho DDDAA (dia do ano com 3 dígitos + 2 últimos do ano; 18/12/2026 = 35226), com AADDD, DDDAAAA e AAAADDD como opção; converte nos dois sentidos, trata ano bissexto e recusa 366 em ano comum; século dos 2 dígitos configurável (padrão 2000). Abas extras: Dia Juliano astronômico (JD/MJD) e calendário juliano antigo (gregoriano ↔ juliano, 13 dias de diferença hoje).
+- **Contador de dias:** entre duas datas (corridos, úteis, sábados, domingos, feriados, anos/meses/dias, base 30/360), somar ou subtrair (dias úteis, corridos, semanas, meses, anos) e contagem até uma data. Dias úteis configuráveis; feriados nacionais fixos + Sexta-feira Santa (Páscoa calculada), Carnaval e Corpus Christi como opção, e lista própria para feriados estaduais, municipais e paradas.
+- **Juros:** simples e compostos resolvendo montante, capital, taxa ou prazo, com aportes mensais (compostos), taxas equivalentes, gráfico e tabela mês a mês (CSV); aba de parcelamento Price e SAC. Base comercial 30/360.
+- **Conversor:** 26 categorias (comprimento, área, volume, massa, temperatura, velocidade, tempo, ângulo, pressão, energia, potência, força, torque, vazão, densidade, frequência, dados, consumo de combustível, tensão, corrente, resistência, capacitância, seção de fio mm²/AWG/kcmil, moedas). Polegada mostra também a fração (até 1/64). Moedas usam cotação digitada pelo usuário (sem internet).
+- Verificação feita aqui: 90 conferências numéricas em `calc.js` (datas julianas de 2024 a 2030 ida e volta, Páscoa 2024/2025/2026, dias úteis de dez/2026 e do ano, juros, Price/SAC, unidades) e testes de tela no navegador em tablet e celular. Não testado no aparelho.
+
+## Lote B: checklist interativo (dez/2026)
+- Novo objeto de página `ck` (arquivo `js/checklist.js`, `G.Ck`): cartão desenhado no próprio canvas, por isso aparece em miniaturas, PDF e busca sem código extra.
+- Tipos de resposta por item: caixa de marcar, OK/NOK/NA, Sim/Não, nota 1–5, número (mín./máx./unidade), texto; seções, subitens, item crítico, obrigatório, prazo, observação.
+- Toque: caneta (traço curto sobre um campo vira toque, não deixa ponto de tinta), dedo ou ferramenta mão. Cada marcação entra no desfazer/refazer. A borracha e o rabisco não apagam o checklist; para remover, use o laço.
+- Resultado: crítico NOK reprova; todos respondidos, % de OK ≥ pontuação mínima aprova; sem tipos de conferência mostra CONCLUÍDO.
+- Criação: Cadernos → Novo checklist; editor → ⋯ → Nova página de checklist / Inserir checklist nesta página; laço no checklist → Editar checklist. Modelos próprios em `meta.ckTpl`. Reiniciar preenchimento guarda o resultado em `hist`.
+- Não implementado: lembrete por item (adiado para o lote da agenda).
+- Cuidado ao mexer: `clone()` do motor faz cópia profunda só para `ck` (itens são lista aninhada).
+
+## Lote C: importar PDF e imagem (dez/2026)
+- `js/importer.js` (`G.Imp`): Cadernos → Importar PDF/imagem cria um caderno (rascunho até Salvar); editor ⋯ → Importar PDF ou imagem insere páginas depois da atual; ⋯ → Remover fundo importado.
+- Cada página importada tem `page.bgImg = {src}` (JPEG) desenhado em `Render.drawPage` antes dos objetos, por isso fica travado (não seleciona, não apaga) e sai em miniatura e PDF exportado. O texto do PDF vai em `page.pdfText` e entra na busca.
+- Tamanho da página segue a proporção do PDF (largura 794 em retrato, 1123 em paisagem). Qualidade: Leve 1,2x, Normal 1,6x, Alta 2,2x. Máximo de 120 páginas por importação.
+- pdf.js 4.x (build legacy, Apache-2.0) em `vendor/pdfjs.js` e `vendor/pdfjs.worker.js` (renomeados de .mjs para .js), fontes padrão em `vendor/standard_fonts/`. Carregado por `import()` sob demanda. Não inclui cmaps (PDF com fontes CJK não embutidas pode sair sem texto).
+- A exportação continua rasterizada (página inteira como imagem). Não implementado: PDF vetorial com a página original embutida (pdf-lib), PDF com senha, "Abrir com NextNote" pelo gerenciador de arquivos.
+
+## Lote D: digitalizar, despesas e viagens (dez/2026)
+- `js/scanner.js` (`G.Scan`): foto (câmera do sistema ou galeria) → detecção automática da folha (limiar de Otsu + maior região clara + cantos extremos) → quatro cantos arrastáveis → correção de perspectiva por homografia (amostragem bilinear) → filtros Documento, Cor, Cinza, Preto e branco, Original. Várias folhas em sequência; cada uma vira página com `bgImg`. Entradas: Cadernos → Digitalizar e editor ⋯ → Digitalizar documento. Tudo em JS, funciona no navegador e no APK.
+- Não foi usado o ML Kit Document Scanner (exigiria código Java novo no plugin, sem como compilar aqui). Não há OCR da digitalização.
+- `js/expenses.js` (`G.Exp`): ferramentas Controle de despesas (`desp`) e Controle de viagens (`viag`), registradas por `Tools.register`. Dados em `meta.exp` (items, cats, budgets) e `meta.trips`. Comprovantes em `Store.putBlob/getBlob` (chave `b:<id>` no IndexedDB, JPEG até 1500 px) e incluídos no backup (`blobs`).
+- Despesas: data, valor, moeda com câmbio digitado, categoria própria, pagamento, pessoal/corporativa, centro de custo, projeto, reembolsável, viagem, repetir todo mês (até 60). Abas Lançamentos (filtros e busca), Resumo (por tipo, categoria, mês, centro de custo, projeto) e Limites mensais por categoria. Exporta CSV (`;`, UTF-8 com BOM) e PDF com comprovantes anexos.
+- Viagens: dados, roteiro (voo, hotel, locação, compromisso, com código de reserva e alerta 1 h antes criado em `meta.reminders` com `legId`), despesas da viagem, prestação (a receber = reembolsáveis + diárias + km − adiantamento) e PDF.
+- Relatório em PDF: páginas A4 desenhadas em canvas e montadas com `G.PDF` (imagem por página, sem texto selecionável).
+- `tools.js`: `fld` usa `<div>` em vez de `<label>` quando o conteúdo não é um campo (clicar no rótulo acionava o primeiro botão).
+
+## Lote E: tabelas, fluxogramas e busca na escrita à mão (dez/2026)
+- `js/table.js` (`G.Tb`): objeto `tb` (cells, cols, al, sc, st{hdr,hc,zebra,fs,total}) desenhado no canvas. Toque de mão numa célula abre a edição (texto, linhas/colunas); laço → "Editar tabela" para estilo, largura, alinhamento, colar do Excel (tabulação ou ;), total e CSV. Toque de caneta não edita (para poder escrever em cima); use o laço.
+- `js/flow.js` (`G.Fl`): `nd` (caixa: k proc/term/dec/data/doc/circ, txt, c, fs) e `cn` (ligação: from, to, st elbow/straight, ar, lb, dash). A ligação não guarda coordenadas: é calculada ao desenhar a partir das caixas (`Render.cur` = objetos da página atual, definido em `drawPage` e por `Render.setCur` no motor). Ligação com caixa apagada não aparece; desfazer a restaura.
+- Criar: editor ⋯ → Inserir tabela / Inserir caixa de fluxograma / Criar fluxograma a partir de lista (linha com "?" vira decisão; primeira e última viram início e fim). Laço numa caixa → Editar caixa, Ligar a outra caixa; laço numa ligação → Editar ligação.
+- Motor: `clone()` profundo também para `tb`; borracha e rabisco ignoram tb/nd/cn; `moveObj`/`xformObj` não mexem em `cn`; `reveal` usa bbox para tb/cn.
+- Busca: `Lib.indexInk` lê a escrita à mão de cada página (ML Kit no APK; Claude na prévia) e guarda `page.idx = {h, t}` (h = assinatura dos traços, só relê o que mudou). Botão Buscar → Indexar escrita à mão. `pageEntry` também indexa texto de tb e nd.
+- Não implementado: arrastar a ponta da seta para outra caixa, pontos de ligação escolhidos à mão, mesclar células, fórmulas na tabela além da soma, indexação automática em segundo plano.
+- Celular (S23 Ultra, viewport ~412x915): conferido em emulação que cadernos, editor, modais e menu cabem sem rolagem horizontal. `U.menu` aceita `{head:'Título'}` como cabeçalho de grupo; `.ctx-menu` rola e respeita a altura da tela.
