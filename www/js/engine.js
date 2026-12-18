@@ -42,7 +42,7 @@
     var act = null;             // ação em curso
     var touches = new Map();    // toques usados como gesto
     var gest = null;
-    var penHover = false, penDown = false, penLast = 0, penTimer = 0;
+    var palmUntil = 0, penHover = false, penDown = false, penLast = 0, penTimer = 0;
     var hover = null;
     var sel = null;             // { ids:[], bb:{x0,y0,x1,y1}, orig, bb0 }
     var skipIds = new Set();
@@ -60,7 +60,7 @@
       shape: { kind: 'line', c: '#1a1a1a', w: 2.2, a: 1, f: null },
       text: { fs: 20, c: '#1a1a1a', ff: 'sans', b: false, i: false },
       stab: 0.3, pressure: 1, straighten: true,
-      fingerNav: 'hand',      // no modo 'só caneta': 'hand' = dedos só com a ferramenta Mão; 'two' = também 2 dedos (move e zoom)
+      fingerNav: 'smart',     // no modo 'só caneta': 'smart' = dedos movem e dão zoom, palma ignorada; 'hand' = dedos só com a ferramenta Mão
       palm: 'pen',            // 'pen' = só a caneta escreve; 'smart' = dedo escreve com rejeição de palma
       palmSize: 34,
       barrel: 'eraser',       // botão da caneta: eraser | lasso | none
@@ -927,13 +927,17 @@
           var big = Math.max(e.width || 0, e.height || 0);
           if (big > cfg.palmSize) return; // palma da mão
         }
-        if (cfg.palm === 'pen' && tool !== 'hand' && cfg.fingerNav !== 'two') return; // só caneta: dedos não mexem na página
+        if (now < palmUntil) return; // acabou de detectar palma: ignora toques por um instante
+        if (cfg.palm === 'pen' && tool !== 'hand' && cfg.fingerNav === 'hand') return; // modo estrito: dedos só com a ferramenta Mão
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now, x0: e.clientX, y0: e.clientY, moved: false });
         try { host.setPointerCapture(e.pointerId); } catch (_) {}
         if (touches.size >= 2) {
           if (cfg.palm === 'pen' && tool !== 'hand') { // sem Mão, só vale pinça com dedos bem separados (palma e dedos juntos não)
             var ps = []; touches.forEach(function (q) { ps.push(q); });
-            if (Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) < 90 || touches.size > 2) { touches.delete(e.pointerId); return; }
+            if (Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) < 90 || touches.size > 2) { // pontos colados ou 3+ = palma: descarta tudo
+              if (act && act.touch) cancelAct();
+              touches.clear(); gest = null; palmUntil = now + 1500; return;
+            }
           }
           if (act && act.touch) cancelAct();
           if (!gest) gest = { t0: now, maxN: touches.size, moved: false };
@@ -946,7 +950,7 @@
           if (tt !== 'hand' && tt !== 'text' && tt !== 'lasso') { beginTool(e, tt, true); if (act) return; }
           if (tt === 'lasso' || tt === 'text') { beginTool(e, tt, true); return; }
         }
-        if (cfg.palm === 'pen' && tool !== 'hand') return; // um dedo isolado não move a página neste modo
+        if (cfg.palm === 'pen' && tool !== 'hand' && cfg.fingerNav === 'hand') return;
         startPan(e); act.touch = true; act.finger = true; return;
       }
       if (e.pointerType === 'mouse' && e.button === 1) { try { host.setPointerCapture(e.pointerId); } catch (_) {} startPan(e); return; }

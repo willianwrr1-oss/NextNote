@@ -35,7 +35,7 @@
     var m = App.S().palm, lab = m === 'pen' ? 'Só caneta' : m === 'smart' ? 'Dedo + caneta' : 'Qualquer toque';
     palmB.querySelector('span').textContent = lab;
     palmB.classList.toggle('on', m === 'pen');
-    palmB.title = m === 'pen' ? 'Rejeição de palma ligada: só a caneta escreve; os dedos não mexem na página (use a ferramenta Mão ou ajuste em Opções)' : m === 'smart' ? 'O dedo também escreve, mas a palma é ignorada' : 'Qualquer toque escreve (sem rejeição de palma)';
+    palmB.title = m === 'pen' ? 'Rejeição de palma ligada: só a caneta escreve; os dedos movem e dão zoom, mas a palma é ignorada' : m === 'smart' ? 'O dedo também escreve, mas a palma é ignorada' : 'Qualquer toque escreve (sem rejeição de palma)';
   };
   App.tbPos = function () {
     var t = App.S().toolbar;

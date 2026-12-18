@@ -31,7 +31,7 @@
     var s = App.S();
     e.cfg.palm = s.palm; e.cfg.barrel = s.barrel; e.cfg.stab = s.stab; e.cfg.pressure = s.pressure;
     e.cfg.snapShapes = s.straighten; e.cfg.gestures = s.gestures; e.cfg.palmSize = s.palmSize;
-    e.cfg.fingerNav = s.fingerNav || 'hand'; e.cfg.lockWidth = !!s.lockWidth; e.cfg.scribbleDel = s.scribbleDel !== false;
+    e.cfg.fingerNav = s.fingerNav === 'hand' ? 'hand' : 'smart'; e.cfg.lockWidth = !!s.lockWidth; e.cfg.scribbleDel = s.scribbleDel !== false;
     if (e.applyLock) e.applyLock();
     if (App.refreshPalmBtn) App.refreshPalmBtn();
   };
@@ -535,8 +535,8 @@
     wrap.appendChild(section('Caneta e palma da mão', [
       h('div', { class: 'row col' }, h('span', { class: 'rl' }, 'Quem pode escrever', h('small', null, 'Evita riscos quando a mão apoia na tela')),
         U.seg([{ v: 'pen', t: 'Só a caneta' }, { v: 'smart', t: 'Dedo + caneta (ignora palma)' }, { v: 'all', t: 'Qualquer toque' }], S.palm, function (v) { set('palm', v); })),
-      h('div', { class: 'row col' }, h('span', { class: 'rl' }, 'Dedos no modo "Só a caneta"', h('small', null, 'Evita que a palma mova a página ou mude o zoom')),
-        U.seg([{ v: 'hand', t: 'Só com a ferramenta Mão' }, { v: 'two', t: 'Também 2 dedos separados (mover e zoom)' }], S.fingerNav || 'hand', function (v) { set('fingerNav', v); })),
+      h('div', { class: 'row col' }, h('span', { class: 'rl' }, 'Dedos no modo "Só a caneta"', h('small', null, 'Dedos movem e dão zoom; a palma é ignorada')),
+        U.seg([{ v: 'smart', t: 'Dedos movem e dão zoom (ignora palma)' }, { v: 'hand', t: 'Só com a ferramenta Mão' }], S.fingerNav === 'hand' ? 'hand' : 'smart', function (v) { set('fingerNav', v); })),
       h('div', { class: 'row col' }, h('span', { class: 'rl' }, 'Botão lateral da caneta (S Pen)'), U.seg([{ v: 'eraser', t: 'Apagar' }, { v: 'lasso', t: 'Selecionar' }, { v: 'none', t: 'Nada' }], S.barrel, function (v) { set('barrel', v); })),
       U.slider('Tamanho que conta como palma (px)', 20, 80, 2, S.palmSize, function (v) { set('palmSize', v); }),
       U.slider('Estabilizador de traço', 0, 1, 0.05, S.stab, function (v) { set('stab', v); }, function (v) { return Math.round(v * 100) + '%'; }),

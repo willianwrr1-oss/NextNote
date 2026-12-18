@@ -41,6 +41,6 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - Opções > "Caneta e palma": "Rabisco apaga texto, forma ou imagem" (`cfg.scribbleDel`, ligado por padrão). Um traço em vai-e-vem (pelo menos 5 passadas, caminho bem maior que a área) sobre um objeto o apaga: texto, forma, imagem e também traços à mão cobertos pelo rabisco (cobertura de pelo menos 60% da largura e da altura do traço). Mínimo de 4 inversões e caminho de ao menos 2,4 vezes a diagonal. Vale para canetas, lápis e pincel, não para o marca-texto. Se nada estiver embaixo, o rabisco vira traço comum. Entra no histórico (desfazer volta o objeto).
 
 ## Rejeição de palma reforçada (dez/2026)
-- No modo "Só a caneta", dedos não movem a página nem dão zoom, a não ser com a ferramenta Mão. Opção em Opções > Caneta: "Dedos no modo Só a caneta" (`cfg.fingerNav`): "Só com a ferramenta Mão" (padrão) ou "Também 2 dedos separados" (pinça só com os dois pontos a 90 px ou mais).
-- Se a caneta chega com a palma já na tela, o toque é cancelado. Janela de rejeição após a caneta subiu de 450 ms para 1,2 s.
+- No modo "Só a caneta", dedos movem a página e dão zoom e a palma é ignorada. Opção em Opções > Caneta: "Dedos no modo Só a caneta" (`cfg.fingerNav`): "Dedos movem e dão zoom (ignora palma)" (padrão) ou "Só com a ferramenta Mão" (estrito).
+- Sinais de palma: contato maior que o tamanho configurado; caneta por perto (janela de 1,2 s após o último evento); 2 pontos a menos de 90 px ou 3+ pontos ao mesmo tempo (descarta tudo e ignora toques por 1,5 s); palma que já estava na tela quando a caneta chega (cancelada).
 - Os gestos de toque de 2 e 3 dedos (desfazer/refazer) não valem neste modo.
