@@ -13,9 +13,9 @@ Android 10 ou mais novo (minSdk 29).
 
 ## Atualizações futuras
 
-- Cada envio ao repositório gera um APK novo, com `versionCode` maior (minutos desde 1970), e a assinatura é sempre a mesma (`android-overrides/app/debug.keystore`). Por isso o Android instala por cima, sem perder os dados.
+- Cada envio ao repositório gera um APK novo, com `versionCode` maior (minutos desde 1970), e a assinatura é sempre a mesma: `android-overrides/app/nextnote-release.p12` (alias `nextnote`, PKCS12; a senha está em `tools/patch_android.py`). A antiga `debug.keystore` não é mais usada. Por isso o Android instala por cima, sem perder os dados.
 - Para mudar o número exibido da versão, edite `"version"` no `package.json`.
-- Não troque nem apague o `debug.keystore`: com outra chave o Android recusa a atualização.
+- Nunca troque a chave de assinatura nem perca o arquivo `.p12`: com outra chave o Android recusa a atualização. Guarde uma cópia fora do GitHub.
 
 ## Estrutura
 

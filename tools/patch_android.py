@@ -52,10 +52,11 @@ if 'signingConfigs' not in s:
     sign = '''
     signingConfigs {
         debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            // Chave de assinatura do NextNote (arquivo no próprio projeto, como era a debug.keystore).
+            storeFile file('nextnote-release.p12')
+            storePassword 'QtT5dTN02PIr27n1hYIqRt'
+            keyAlias 'nextnote'
+            keyPassword 'QtT5dTN02PIr27n1hYIqRt'
             storeType 'pkcs12'
         }
     }

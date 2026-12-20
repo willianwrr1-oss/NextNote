@@ -18,7 +18,7 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - Barras do Android: `MainActivity` usa janela borda a borda e aplica as medidas de barra de status, navegação, recorte e teclado como margem; o app nunca desenha sob elas. A cor de fundo das barras segue o tema.
 
 ## Assinatura
-`android-overrides/app/debug.keystore` (PKCS12, alias `androiddebugkey`, senha `android`). Deve ser mantida para as atualizações funcionarem.
+`android-overrides/app/debug.keystore` (PKCS12, alias `androiddebugkey`, senha `android`). Chave ANTIGA, substituída na 1.7.2 por `android-overrides/app/nextnote-release.p12` (alias `nextnote`, PKCS12, senha em `tools/patch_android.py`). Trocar de chave exige desinstalar o app uma vez (fazer backup antes). Se o repositório for público, a chave também fica pública.
 
 ## Limitações conhecidas
 - O código Java e o build Gradle não puderam ser executados no ambiente onde o projeto foi escrito; foram verificados apenas quanto à sintaxe. O primeiro build no GitHub pode acusar ajustes pequenos, que se corrigem olhando o log da aba Actions.
@@ -137,4 +137,4 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - Busca: manual, ao abrir, diária ou semanal em horário escolhido. Só roda com o app aberto (ou ao voltar para ele); com o app fechado exigiria WorkManager nativo (não feito).
 - "Atualizar agora": se existir `Native.installUpdate(url)` usa o instalador; hoje cai em `Native.openUrl(url)`, que baixa o APK pelo navegador do aparelho e o usuário toca para instalar.
 - Workflow `build-apk.yml`: nova etapa gera `notas.md` com as novidades da última versão de `version.js`, usada como corpo da Release.
-- Para atualizar por cima é preciso a MESMA assinatura. O workflow assina com `debug.keystore` (conferir se é fixo antes de depender disto).
+- Para atualizar por cima é preciso a MESMA assinatura. Desde a 1.7.2 vale `nextnote-release.p12`, versionada no projeto. O resumo de cada execução mostra o SHA-256 da assinatura.
