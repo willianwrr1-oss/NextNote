@@ -1,4 +1,3 @@
-NextNote 1.7.2 - mantem a chave antiga (atualiza por cima, sem desinstalar). Somente o que mudou:
- .github/workflows/build-apk.yml  (Gradle tenta ate 4 vezes + cache; notas da Release)
- README.md e DOCUMENTACAO-PROJETO.md
-O tools/patch_android.py NAO precisa ser enviado (voltou a ser igual ao que voce ja tem).
+Correcao: volta a assinar com a chave antiga (debug.keystore).
+1) Substitua tools/patch_android.py por este.
+2) Apague android-overrides/app/nextnote-release.p12 do repositorio (se existir).
