@@ -181,11 +181,36 @@
     cb.addEventListener('change', function () { onchange(cb.checked); });
     return h('label', { class: 'row sw' }, h('span', { class: 'rl' }, label, hint ? h('small', null, hint) : null), h('span', { class: 'switch' }, cb, h('i')));
   }
-  function slider(label, min, max, step, value, onchange, fmt) {
-    var out = h('output', null, fmt ? fmt(value) : value);
+  /* unit (ex.: 'px'): troca o valor por um campo numérico editável, sincronizado com o controle deslizante */
+  function slider(label, min, max, step, value, onchange, fmt, unit) {
     var inp = h('input', { type: 'range', min: min, max: max, step: step, value: value });
-    inp.addEventListener('input', function () { var v = parseFloat(inp.value); out.textContent = fmt ? fmt(v) : v; onchange(v); });
-    return h('div', { class: 'row sl' }, h('span', { class: 'rl' }, label), inp, out);
+    var dec = (String(step).split('.')[1] || '').length;
+    function clamp(v) { v = Math.max(min, Math.min(max, v)); v = Math.round(v / step) * step; return parseFloat(v.toFixed(Math.max(dec, 0))); }
+    if (!unit) {
+      var out = h('output', null, fmt ? fmt(value) : value);
+      inp.addEventListener('input', function () { var v = parseFloat(inp.value); out.textContent = fmt ? fmt(v) : v; onchange(v); });
+      var r0 = h('div', { class: 'row sl' }, h('span', { class: 'rl' }, label), inp, out);
+      r0.setValue = function (v) { inp.value = v; out.textContent = fmt ? fmt(v) : v; };
+      return r0;
+    }
+    var num = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', value: String(value).replace('.', ','), title: 'Digite um valor entre ' + String(min).replace('.', ',') + ' e ' + String(max).replace('.', ',') + ' ' + unit, 'aria-label': label + ' em ' + unit });
+    var box = h('div', { class: 'numbox' }, num, h('span', { class: 'unit', text: unit }));
+    function show(v) { num.value = String(v).replace('.', ','); }
+    function parse() { var t = num.value.replace(',', '.').replace(/[^0-9.\-]/g, ''); var v = parseFloat(t); return isNaN(v) ? null : v; }
+    inp.addEventListener('input', function () { var v = parseFloat(inp.value); show(v); box.classList.remove('bad'); onchange(v); });
+    /* enquanto digita: atualiza se o valor já é válido; ao sair ou dar Enter: ajusta aos limites */
+    num.addEventListener('input', function () {
+      var v = parse();
+      if (v === null || v < min || v > max) { box.classList.toggle('bad', v !== null); return; }
+      box.classList.remove('bad'); v = clamp(v); inp.value = v; onchange(v);
+    });
+    function commit() { var v = parse(); if (v === null) { show(parseFloat(inp.value)); box.classList.remove('bad'); return; } v = clamp(v); inp.value = v; show(v); box.classList.remove('bad'); onchange(v); }
+    num.addEventListener('change', commit); num.addEventListener('blur', commit);
+    num.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); commit(); num.blur(); } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); var v = clamp((parse() === null ? parseFloat(inp.value) : parse()) + (e.key === 'ArrowUp' ? step : -step)); inp.value = v; show(v); onchange(v); } });
+    num.addEventListener('focus', function () { setTimeout(function () { num.select(); }, 0); });
+    var row = h('div', { class: 'row sl sl-num' }, h('span', { class: 'rl' }, label), inp, box);
+    row.setValue = function (v) { inp.value = v; show(v); box.classList.remove('bad'); };
+    return row;
   }
 
   G.UI = { h: h, icon: icon, ibtn: ibtn, toast: toast, modal: modal, confirm: confirmBox, prompt: promptBox, menu: menu, closeMenus: closeMenus, seg: seg, switchRow: switchRow, slider: slider };

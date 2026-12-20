@@ -12,6 +12,10 @@
     repo: stamp.repo || null,
     dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
+      { v: '1.6.0', itens: [
+        'Configurações do caderno (menu ⋯): modelo de página, margem, espaçamento e cores salvos no caderno; valem para todas as páginas ou só para as novas, sem mexer nas anotações',
+        'Espessura e tamanho das ferramentas (caneta, marca-texto, borracha, formas, texto) com campo numérico editável em px, sincronizado com o controle deslizante'
+      ] },
       { v: '1.5.0', itens: [
         'Tabelas editáveis: toque na célula para digitar, adicionar ou excluir linhas e colunas, cole do Excel, linha de total e exportação em CSV',
         'Fluxogramas: caixas (processo, decisão, início/fim, dados, documento) com setas que acompanham ao mover; criar fluxo a partir de uma lista',

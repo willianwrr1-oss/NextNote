@@ -271,8 +271,10 @@
   function goPage(i) { if (i < 0 || i >= pages.length) return; eng.endText(); G.Store.savePage(pages[idx], true); setPageIndex(i); }
   function addPage() {
     var base = pages[idx], tpl = JSON.parse(JSON.stringify(base.tpl));
+    var bgc = base.bg;
     if (cur.kind === 'day') { tpl = { id: 'lines', sp: 30 }; cur.doc.touched = true; }
-    var np = G.Store.newPage({ w: base.w, h: base.h, bg: base.bg, tpl: tpl });
+    else if (cur.kind === 'nb' && cur.doc.cfgSet && cur.doc.tplo) { tpl = JSON.parse(JSON.stringify(cur.doc.tplo)); bgc = cur.doc.bg || bgc; }
+    var np = G.Store.newPage({ w: base.w, h: base.h, bg: bgc, tpl: tpl });
     G.Store.savePage(np, true);
     pages.splice(idx + 1, 0, np); cur.doc.pages = pages.map(function (p) { return p.id; }); App.save();
     setPageIndex(idx + 1);
@@ -409,6 +411,7 @@
       { icon: 'check', text: 'Nova página de checklist…', onclick: newChecklistPage },
       { icon: 'check', text: 'Inserir checklist nesta página…', onclick: function () { eng.endText(); G.Ck.builder({ title: 'Inserir checklist', okText: 'Inserir', onSave: function (c) { G.Ck.fit(c, pages[idx], true); eng.addObj(c); } }); } },
       { head: 'Página' },
+      cur && cur.kind === 'nb' ? { icon: 'gear', text: 'Configurações do caderno…', onclick: function () { pageSettings('nb'); } } : null,
       { icon: 'tools', text: 'Ferramentas…', onclick: function () { eng.endText(); G.Tools.openInEditor(eng); } },
       { icon: 'star', text: 'Etiquetas da página…', onclick: function () { var pg = pages[idx]; G.Lib.tagPicker('Etiquetas da página', pg.tags || [], function (v) { pg.tags = v; G.Store.savePage(pg, true); U.toast('Etiquetas salvas'); }); } },
       { icon: 'text', text: 'Título da página…', onclick: function () { var pg = pages[idx]; U.prompt('Título da página', 'Título (ajuda na busca)', pg.title || '', 'Salvar', function (v) { pg.title = v; G.Store.savePage(pg, true); U.toast('Título salvo'); }); } },
@@ -592,11 +595,11 @@
   function buildPenPop(t, c) {
     var prev = samplePreview(t.id);
     pop.appendChild(prev);
-    var sz = U.slider('Espessura', t.min, t.max, t.step, c.w, function (v) { c.w = v; prev.redraw(); refreshTools(); }, function (v) { return (Math.round(v * 10) / 10) + ' px'; });
+    var sz = U.slider('Espessura', t.min, t.max, t.step, c.w, function (v) { c.w = v; prev.redraw(); refreshTools(); }, function (v) { return (Math.round(v * 10) / 10) + ' px'; }, 'px');
     pop.appendChild(sz);
     var pr = h('div', { class: 'presets' });
     t.presets.forEach(function (v) {
-      pr.appendChild(h('button', { class: 'preset', type: 'button', title: v + ' px', onclick: function () { c.w = v; sz.querySelector('input').value = v; sz.querySelector('output').textContent = v + ' px'; prev.redraw(); } },
+      pr.appendChild(h('button', { class: 'preset', type: 'button', title: v + ' px', onclick: function () { c.w = v; sz.setValue(v); prev.redraw(); refreshTools(); } },
         h('i', { style: { width: Math.min(34, 4 + v * 1.1) + 'px', height: Math.min(34, 4 + v * 1.1) + 'px' } })));
     });
     pop.appendChild(pr);
@@ -607,7 +610,7 @@
   function buildEraserPop() {
     var c = eng.cfg.eraser;
     pop.appendChild(h('div', { class: 'fld' }, h('span', null, 'Modo'), U.seg([{ v: 'stroke', t: 'Traço inteiro' }, { v: 'point', t: 'Parcial (ponto)' }], c.mode, function (v) { c.mode = v; refreshTools(); })));
-    pop.appendChild(U.slider('Tamanho', 6, 120, 1, c.w, function (v) { c.w = v; }, function (v) { return v + ' px'; }));
+    pop.appendChild(U.slider('Tamanho', 6, 120, 1, c.w, function (v) { c.w = v; }, function (v) { return v + ' px'; }, 'px'));
     pop.appendChild(h('p', { class: 'note' }, 'Dica: o botão lateral da S Pen (ou a ponta de apagar) usa a borracha sem trocar de ferramenta.'));
     pop.appendChild(h('button', { class: 'btn danger', text: 'Limpar a página toda', onclick: function () { closePop(); clearPage(); } }));
   }
@@ -615,7 +618,7 @@
     var c = eng.cfg.shape;
     var kinds = [{ v: 'line', icon: 'line', title: 'Linha' }, { v: 'arrow', icon: 'arrow', title: 'Seta' }, { v: 'dline', icon: 'dline', title: 'Tracejada' }, { v: 'rect', icon: 'rect', title: 'Retângulo' }, { v: 'ell', icon: 'ell', title: 'Elipse' }, { v: 'tri', icon: 'tri', title: 'Triângulo' }];
     pop.appendChild(h('div', { class: 'fld' }, h('span', null, 'Forma'), U.seg(kinds, c.kind, function (v) { c.kind = v; })));
-    pop.appendChild(U.slider('Espessura', 0.5, 30, 0.5, c.w, function (v) { c.w = v; }, function (v) { return v + ' px'; }));
+    pop.appendChild(U.slider('Espessura', 0.5, 30, 0.5, c.w, function (v) { c.w = v; }, function (v) { return v + ' px'; }, 'px'));
     pop.appendChild(U.slider('Opacidade', 0.1, 1, 0.05, c.a, function (v) { c.a = v; }, function (v) { return Math.round(v * 100) + '%'; }));
     pop.appendChild(U.switchRow('Preencher (retângulo, elipse, triângulo)', !!c.f, function (v) { c.f = v ? c.c : null; }));
     pop.appendChild(colorSection(c, 'c', null, 0));
@@ -624,7 +627,7 @@
   function buildTextPop() {
     var c = eng.cfg.text;
     pop.appendChild(h('p', { class: 'note' }, 'Toque na página para digitar. Toque em um texto existente para editar.'));
-    pop.appendChild(U.slider('Tamanho', 10, 96, 1, c.fs, function (v) { c.fs = v; }, function (v) { return v + ' px'; }));
+    pop.appendChild(U.slider('Tamanho', 10, 96, 1, c.fs, function (v) { c.fs = v; }, function (v) { return v + ' px'; }, 'px'));
     pop.appendChild(h('div', { class: 'fld' }, h('span', null, 'Fonte'), U.seg([{ v: 'sans', t: 'Sem serifa' }, { v: 'serif', t: 'Serifada' }, { v: 'mono', t: 'Mono' }, { v: 'hand', t: 'Manuscrita' }], c.ff, function (v) { c.ff = v; })));
     pop.appendChild(h('div', { class: 'row' }, U.switchRow('Negrito', c.b, function (v) { c.b = v; }), U.switchRow('Itálico', c.i, function (v) { c.i = v; })));
     pop.appendChild(colorSection(c, 'c', null, 0));
@@ -672,10 +675,13 @@
     });
     return bd < 24 ? best : null;
   }
-  function pageSettings() {
+  /* mode 'nb' = Configurações do caderno: vale para o caderno todo, só mexe no fundo (modelo, margem, cores) e fica salva no caderno */
+  function pageSettings(mode) {
     if (!cur) return;
+    var nbm = mode === 'nb' && cur.kind === 'nb';
     var page = pages[idx], S = App.S(), isDay = cur.kind === 'day';
-    var st = { tpl: JSON.parse(JSON.stringify(page.tpl)), bg: page.bg, paper: closestPaper(page) || 'keep', orient: page.w > page.h ? 'landscape' : 'portrait', scope: 'one', def: false };
+    var baseTpl = nbm && cur.doc.cfgSet && cur.doc.tplo ? cur.doc.tplo : page.tpl, baseBg = nbm && cur.doc.cfgSet && cur.doc.bg ? cur.doc.bg : page.bg;
+    var st = { tpl: JSON.parse(JSON.stringify(baseTpl)), bg: baseBg, paper: closestPaper(page) || 'keep', orient: page.w > page.h ? 'landscape' : 'portrait', scope: nbm ? 'all' : 'one', def: false };
     var prevBox = h('div', { class: 'ps-prev' });
     var groups = [];
     if (isDay || String(page.tpl.id).indexOf('ag-') === 0) Tpl.AGENDA.forEach(function (a) { groups.push({ id: a.id, n: a.n, d: a.d, g: 'Layouts de agenda' }); });
@@ -725,14 +731,29 @@
       h('div', { class: 'fld' }, h('span', null, 'Orientação'), U.seg([{ v: 'portrait', t: 'Retrato' }, { v: 'landscape', t: 'Paisagem' }], st.orient, function (v) { st.orient = v; rebuild(); })));
     var body = h('div', { class: 'ps-wrap' },
       h('div', { class: 'ps-left' }, prevBox,
-        h('div', { class: 'fld' }, h('span', null, 'Cor da página'), App.swatches(App.PAGE_BGS, st.bg, function (c) { st.bg = c; rebuild(); })), paperRow, opts),
+        h('div', { class: 'fld' }, h('span', null, 'Cor da página'), App.swatches(App.PAGE_BGS, st.bg, function (c) { st.bg = c; rebuild(); })), nbm ? null : paperRow, opts),
       h('div', { class: 'ps-right' }, chooser));
     buildOpts(); drawPrev();
-    var scopeSel = h('div', { class: 'fld' }, h('span', null, 'Aplicar em'), U.seg([{ v: 'one', t: 'Só esta página' }, { v: 'all', t: 'Todas do ' + (isDay ? 'dia' : 'caderno') }], 'one', function (v) { st.scope = v; }));
-    var defSw = U.switchRow('Usar como padrão para páginas novas', false, function (v) { st.def = v; });
-    U.modal('Formato e modelo da página', [body, scopeSel, defSw], {
+    var scopeSel = nbm
+      ? h('div', null, h('div', { class: 'fld' }, h('span', null, 'Aplicar em'), U.seg([{ v: 'all', t: 'Todas as páginas do caderno' }, { v: 'new', t: 'Só nas páginas novas' }], 'all', function (v) { st.scope = v; })),
+        h('p', { class: 'note' }, 'Só o fundo da página muda (modelo, linhas, margem, cores). Escrita, desenhos, textos, imagens e checklists não são alterados nem se movem. Páginas importadas de PDF/imagem e de checklist não recebem o modelo.'))
+      : h('div', { class: 'fld' }, h('span', null, 'Aplicar em'), U.seg([{ v: 'one', t: 'Só esta página' }, { v: 'all', t: 'Todas do ' + (isDay ? 'dia' : 'caderno') }], 'one', function (v) { st.scope = v; }));
+    var defSw = nbm ? null : U.switchRow('Usar como padrão para páginas novas', false, function (v) { st.def = v; });
+    U.modal(nbm ? 'Configurações do caderno' : 'Formato e modelo da página', [body, scopeSel, defSw].filter(Boolean), {
       cls: 'xwide',
       buttons: [{ text: 'Cancelar', cls: 'ghost' }, { text: 'Aplicar', cls: 'primary', onclick: function () {
+        if (nbm) {
+          var tpl = JSON.parse(JSON.stringify(st.tpl)), n = 0;
+          if (st.scope === 'all') pages.forEach(function (p) {
+            if (p.bgImg || (String(p.tpl.id) === 'blank' && p.objs.some(function (o) { return o.t === 'ck'; }))) return;
+            if (String(p.tpl.id).indexOf('ag-') === 0) return;
+            p.tpl = JSON.parse(JSON.stringify(tpl)); p.bg = st.bg; p.mod = Date.now(); G.Store.savePage(p, true); n++;
+          });
+          cur.doc.tpl = tpl.id; cur.doc.tplo = tpl; cur.doc.bg = st.bg; cur.doc.cfgSet = true; cur.doc.mod = Date.now(); cur.doc.touched = true;
+          eng.setPage(pages[idx], extrasFor(pages[idx]), { keepView: true }); App.save(); renderStrip(true);
+          U.toast(st.scope === 'all' ? 'Caderno atualizado (' + n + (n === 1 ? ' página' : ' páginas') + ')' : 'Configuração salva para as páginas novas');
+          return;
+        }
         var targets = st.scope === 'all' ? pages : [page], d = st.paper === 'keep' ? null : App.paperSize(st.paper, st.orient);
         targets.forEach(function (p) {
           p.tpl = JSON.parse(JSON.stringify(st.tpl)); p.bg = st.bg;
