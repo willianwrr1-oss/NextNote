@@ -27,8 +27,8 @@
   Upd.check = function (manual) {
     if (busy) return Promise.resolve();
     var c = cfg(); busy = true; msg = ''; paintIf();
-    return fetch('https://api.github.com/repos/' + c.repo + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
-      .then(function (r) { if (r.status === 404) throw new Error('Nenhuma versão publicada em ' + c.repo + ' (ou o repositório é privado).'); if (!r.ok) throw new Error('GitHub respondeu ' + r.status); return r.json(); })
+    return fetch('https://api.github.com/repos/' + DEF.repo + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { if (r.status === 404) throw new Error('Nenhuma versão publicada em ' + DEF.repo + ' (ou o repositório é privado).'); if (!r.ok) throw new Error('GitHub respondeu ' + r.status); return r.json(); })
       .then(function (rel) {
         var f = Upd.parse(rel); c.last = Date.now(); c.found = f; save();
         msg = f && f.code > curBuild() ? '' : 'Você está na versão mais recente.';
@@ -91,15 +91,12 @@
     var fr = h('select', { class: 'inp' }, [['manual', 'Só quando eu pedir'], ['open', 'Sempre que abrir o app'], ['daily', 'Uma vez por dia'], ['weekly', 'Uma vez por semana']].map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
     fr.value = c.freq;
     var tm = h('input', { class: 'inp', type: 'time', value: c.time });
-    var rp = h('input', { class: 'inp', value: c.repo, placeholder: 'dono/repositório' });
     function showTm() { tm.parentNode.style.display = (fr.value === 'daily' || fr.value === 'weekly') ? '' : 'none'; }
     fr.addEventListener('change', function () { c.freq = fr.value; save(); showTm(); });
     tm.addEventListener('change', function () { c.time = tm.value || '08:00'; save(); });
-    rp.addEventListener('change', function () { c.repo = rp.value.trim() || DEF.repo; c.found = null; c.last = 0; save(); Upd.badge(); });
     var opt = h('div', { class: 'upd-card' }, h('h4', null, 'Busca automática'),
       h('label', { class: 'row' }, h('span', { class: 'rl' }, 'Quando buscar'), fr),
       h('label', { class: 'row' }, h('span', { class: 'rl' }, 'Horário'), tm),
-      h('label', { class: 'row' }, h('span', { class: 'rl' }, 'Repositório do GitHub'), rp),
       h('p', { class: 'muted', style: 'font-size:12px' }, 'A busca programada acontece com o app aberto (ou ao voltar para ele). Encontrando novidade, só aparece o selo no menu: nada é instalado sem você decidir.'));
     main.appendChild(h('div', { class: 'upd-page' }, head, cur, box, opt));
     showTm();

@@ -1,3 +1,1 @@
-Correcao: volta a assinar com a chave antiga (debug.keystore).
-1) Substitua tools/patch_android.py por este.
-2) Apague android-overrides/app/nextnote-release.p12 do repositorio (se existir).
+Update: removido o campo do repositorio da tela (endereco fixo no codigo). Copie www/js/updater.js para o mesmo caminho do repositorio.
