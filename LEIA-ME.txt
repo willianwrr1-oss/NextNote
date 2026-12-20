@@ -1,1 +1,3 @@
-Update: removido o campo do repositorio da tela (endereco fixo no codigo). Copie www/js/updater.js para o mesmo caminho do repositorio.
+Numero da versao agora segue www/js/version.js (nao fica mais em 1.0.0). Copie cada arquivo para o mesmo caminho.
+Este pacote complementa o NextNote-atualizacao-1.7.4 (patch_android.py aqui ja inclui tudo e substitui o do outro pacote).
+Para cada revisao nova, o topo de notes em version.js define o numero.

@@ -3,8 +3,11 @@
 const fs = require('fs');
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const build = Math.floor(Date.now() / 60000);
+// versão = primeira entrada do histórico em www/js/version.js (assim cada revisão mostra o número certo)
+let version = pkg.version;
+try { const m = /notes:\s*\[\s*\{\s*v:\s*'([0-9.]+)'/.exec(fs.readFileSync('www/js/version.js', 'utf8')); if (m) version = m[1]; } catch (e) {}
 const stamp = {
-  version: pkg.version,
+  version,
   build,
   buildDate: new Date().toISOString(),
   commit: process.env.GITHUB_SHA || null,

@@ -8,7 +8,7 @@ OVR = os.path.join(ROOT, 'android-overrides')
 info = json.load(open(os.path.join(ROOT, '.build-info.json')))
 pkg = json.load(open(os.path.join(ROOT, 'package.json')))
 version_code = int(info['build'])
-version_name = pkg['version']
+version_name = info.get('version') or pkg['version']
 
 
 def read(p):
@@ -79,6 +79,7 @@ perms = '''
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -112,6 +113,9 @@ extra = ''.join([
     provider('NotebooksWidget', 'widget_notebooks', 'nn_lbl_notebooks'),
     provider('QuickWidget', 'widget_quick', 'nn_lbl_quick'),
 ]) + '''
+        <provider android:name=".UpdateFileProvider" android:authorities="${applicationId}.updates" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/nn_update_paths" />
+        </provider>
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".ActionReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">

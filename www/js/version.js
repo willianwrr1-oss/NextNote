@@ -12,6 +12,10 @@
     repo: stamp.repo || null,
     dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
+      { v: '1.7.4', itens: [
+        'Update: o APK agora é baixado dentro do app, com barra de progresso, e o instalador do Android abre direto; só falta confirmar a instalação',
+        'O número da versão (tela Update, Sobre e nome das Releases) passa a seguir este histórico, em vez de ficar sempre em 1.0.0'
+      ] },
       { v: '1.7.0', itens: [
         'Nova aba Update no menu: busca versões novas no GitHub (manual, ao abrir ou em horário programado), mostra o selo verde com pulso e deixa você decidir entre atualizar, adiar ou ignorar a versão',
         '19 modelos novos: FMEA de processo, carta X-R, folha de verificação + Pareto, A3, SIPOC, passagem de turno, Gantt, 1:1 com ações, canvas de projeto, linha do tempo, pautado em 2 colunas, fichamento, gráfico X-Y, hexagonal, 3 vistas, planner do dia, hábitos, orçamento e lista de compras',

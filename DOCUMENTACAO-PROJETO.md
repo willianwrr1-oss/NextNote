@@ -138,3 +138,12 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - "Atualizar agora": se existir `Native.installUpdate(url)` usa o instalador; hoje cai em `Native.openUrl(url)`, que baixa o APK pelo navegador do aparelho e o usuário toca para instalar.
 - Workflow `build-apk.yml`: nova etapa gera `notas.md` com as novidades da última versão de `version.js`, usada como corpo da Release.
 - Para atualizar por cima é preciso a MESMA assinatura. A chave `debug.keystore` é mantida (decisão do usuário). O resumo de cada execução mostra o SHA-256 da assinatura.
+
+## Atualização dentro do app (v1.7.4)
+- `NotesPlugin.updateInstall(url)`: se o app ainda não pode instalar pacotes (`canRequestPackageInstalls`), abre a tela "Permitir desta fonte" e devolve `need_permission`. Com a permissão, baixa o APK com `HttpURLConnection` (segue redirecionamentos do GitHub, só https) para `cache/update/NextNote.apk`, emite `updProgress {done,total}`, confere tamanho e se o pacote do arquivo é o do app (`getPackageArchiveInfo`) e abre o instalador com `UpdateFileProvider` (autoridade `${applicationId}.updates`, caminhos em `res/xml/nn_update_paths.xml`).
+- `tools/patch_android.py`: permissão `REQUEST_INSTALL_PACKAGES` e o `<provider>` `.UpdateFileProvider`. É subclasse própria porque o Capacitor já declara um `FileProvider` com o nome padrão.
+- JS: `Native.installUpdate`, `Native.updateOn`; `updater.js` mostra barra de progresso no lugar do botão. Se algo falhar, cai no download pelo navegador.
+- A confirmação final de instalação é do Android e não dá para eliminar. Java não foi compilado fora do Actions.
+
+## Número da versão (v1.7.4)
+- Fonte única: primeira entrada de `notes` em `www/js/version.js`. `tools/stamp.js` lê esse número, grava em `www/js/stamp.js` e em `.build-info.json`; o workflow (nome/tag da Release) e `tools/patch_android.py` (versionName) usam o mesmo valor. O `package.json` deixou de mandar. Para lançar uma revisão nova, acrescente uma entrada no topo de `notes`.
