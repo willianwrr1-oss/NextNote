@@ -107,7 +107,7 @@
   function buildHome() {
     home = h('div', { id: 'home' });
     var rail = h('nav', { class: 'rail' }, h('div', { class: 'logo', html: G.BrandIcon(48), title: 'NextNote' }));
-    [['nb', 'notebook', 'Cadernos'], ['fav', 'star', 'Favoritos'], ['bus', 'search', 'Buscar'], ['ag', 'calendar', 'Agenda'], ['fer', 'tools', 'Ferramentas'], ['set', 'gear', 'Opções']].forEach(function (t) {
+    [['nb', 'notebook', 'Cadernos'], ['fav', 'star', 'Favoritos'], ['bus', 'search', 'Buscar'], ['ag', 'calendar', 'Agenda'], ['fer', 'tools', 'Ferramentas'], ['set', 'gear', 'Opções'], ['upd', 'download', 'Update']].forEach(function (t) {
       rail.appendChild(h('button', { class: 'rbtn', 'data-t': t[0], html: I(t[1], 24) + '<span>' + t[2] + '</span>', onclick: function () { if (t[0] === 'fer' && tab !== 'fer') G.Lib.resetTool(); tab = t[0]; renderTab(); } }));
     });
     main = h('main', { id: 'homeMain' });
@@ -117,7 +117,7 @@
   function renderTab() {
     home.querySelectorAll('.rbtn').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === tab); });
     main.innerHTML = '';
-    if (tab === 'nb') renderNotebooks(); else if (tab === 'ag') renderAgenda(); else if (tab === 'fav') G.Lib.renderFavorites(main); else if (tab === 'bus') G.Lib.renderSearch(main); else if (tab === 'fer') G.Lib.renderTools(main); else renderSettings();
+    if (tab === 'nb') renderNotebooks(); else if (tab === 'ag') renderAgenda(); else if (tab === 'fav') G.Lib.renderFavorites(main); else if (tab === 'bus') G.Lib.renderSearch(main); else if (tab === 'fer') G.Lib.renderTools(main); else if (tab === 'upd') G.Upd.render(main); else renderSettings();
   }
   App.notebookCard = function (n) { return notebookCard(n); };
   App.setAgendaDay = function (key) { try { var d = Al.parseKey(key); agState.sel = key; agState.month = new Date(d.getFullYear(), d.getMonth(), 1); } catch (e) {} };
@@ -677,7 +677,7 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) G.Store.flush(); });
     App.buildEditor();
     App.showHome('nb');
-    G.Backup.init(); G.Widgets.init();
+    G.Backup.init(); G.Widgets.init(); G.Upd.init();
     Al.syncNative();
   };
 })(window);

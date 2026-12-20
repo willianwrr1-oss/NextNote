@@ -130,3 +130,11 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - `js/table.js`: `tb.kind` = `fmea` | `pareto` | `budget`. `Tb.cellsOf(o)` devolve as células com colunas calculadas (RPN, %, % acum., diferença); os dados digitados em `o.cells` ficam intactos. Pareto reordena ao editar e desenha o gráfico abaixo da tabela. A prioridade do FMEA é por RPN (limite configurável); não é a tabela Action Priority do AIAG-VDA.
 - Integração: engine (clone, mover/escalar, borracha ignora), render (bbox/draw), editor (⋯ → Inserir cronograma Gantt / carta de controle; botão Editar na seleção; toque abre diálogo), library (texto de busca), index.html (`smart.js`).
 - Só JS: não há mudança em Java/Gradle.
+
+## Aba Update (v1.7.0)
+- `js/updater.js` (`G.Upd`): consulta `https://api.github.com/repos/<dono>/<repo>/releases/latest` (repositório precisa ser público). A tag da Release tem o formato `v<versão>-<versionCode>`; o versionCode é o `build` gravado por `tools/stamp.js`, e é com ele que o app decide se há versão nova.
+- Menu lateral: item "Update" abaixo de Opções. Selo = círculo verde com "!" amarelo e pulso (opção D), some ao ignorar a versão ou ao instalar.
+- Busca: manual, ao abrir, diária ou semanal em horário escolhido. Só roda com o app aberto (ou ao voltar para ele); com o app fechado exigiria WorkManager nativo (não feito).
+- "Atualizar agora": se existir `Native.installUpdate(url)` usa o instalador; hoje cai em `Native.openUrl(url)`, que baixa o APK pelo navegador do aparelho e o usuário toca para instalar.
+- Workflow `build-apk.yml`: nova etapa gera `notas.md` com as novidades da última versão de `version.js`, usada como corpo da Release.
+- Para atualizar por cima é preciso a MESMA assinatura. O workflow assina com `debug.keystore` (conferir se é fixo antes de depender disto).

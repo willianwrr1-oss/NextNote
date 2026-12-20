@@ -1,3 +1,5 @@
-NextNote 1.7.0 - só os arquivos alterados desde a 1.6.0.
-Copie cada arquivo para o mesmo caminho do repositório (www/index.html, www/js/...) e faça o commit.
-Arquivo novo: www/js/smart.js. Não há mudança em Java/Gradle nem em .github.
+NextNote - aba Update (somente o que mudou desde a 1.7.0)
+Copie cada arquivo para o mesmo caminho do repositorio.
+Arquivo novo: www/js/updater.js
+Mudou tambem: .github/workflows/build-apk.yml (notas da Release)
+Nao ha mudanca em Java/Gradle.

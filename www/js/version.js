@@ -13,6 +13,7 @@
     dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
       { v: '1.7.0', itens: [
+        'Nova aba Update no menu: busca versões novas no GitHub (manual, ao abrir ou em horário programado), mostra o selo verde com pulso e deixa você decidir entre atualizar, adiar ou ignorar a versão',
         '19 modelos novos: FMEA de processo, carta X-R, folha de verificação + Pareto, A3, SIPOC, passagem de turno, Gantt, 1:1 com ações, canvas de projeto, linha do tempo, pautado em 2 colunas, fichamento, gráfico X-Y, hexagonal, 3 vistas, planner do dia, hábitos, orçamento e lista de compras',
         'Cronograma Gantt inteligente (⋯ → Inserir): as barras se reposicionam sozinhas quando datas, durações ou tarefas anteriores mudam; dias úteis, linha de hoje, marcos, avanço e caminho crítico',
         'Carta de controle X̄-R ou I-MR (⋯ → Inserir): cole as medições e os limites, pontos fora de controle, sequência de 7 e Cp/Cpk são calculados automaticamente',

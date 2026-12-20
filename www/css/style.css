@@ -496,3 +496,19 @@ select.inp.sm { max-width: 190px; }
 .numbox.bad { border-color: #d92d20; }
 .numbox .numin { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; text-align: right; color: inherit; font-variant-numeric: tabular-nums; padding: 0; }
 .numbox .unit { font-size: 12px; color: var(--muted, #667085); }
+
+/* ---- Update (selo com pulso e página) ---- */
+.rbtn { position: relative; }
+.upd-badge { position: absolute; top: 2px; right: 10px; width: 18px; height: 18px; border-radius: 50%; background: #1D9E75; color: #FAC775; font: 700 13px/18px sans-serif; text-align: center; font-style: normal; border: 2px solid var(--bar, #fff); box-sizing: content-box; animation: updPulse 1.8s ease-out infinite; }
+.upd-badge.static { position: static; flex: none; width: 26px; height: 26px; line-height: 26px; font-size: 17px; border: 0; }
+@keyframes updPulse { 0% { box-shadow: 0 0 0 0 rgba(29,158,117,.55); } 70% { box-shadow: 0 0 0 9px rgba(29,158,117,0); } 100% { box-shadow: 0 0 0 0 rgba(29,158,117,0); } }
+@media (prefers-reduced-motion: reduce) { .upd-badge { animation: none; box-shadow: 0 0 0 4px rgba(29,158,117,.28); } }
+.upd-page { max-width: 640px; display: flex; flex-direction: column; gap: 14px; }
+.upd-card { background: var(--card, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.upd-card h3, .upd-card h4 { margin: 0; } .upd-card p { margin: 0; }
+.upd-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.upd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.upd-msg { font-size: 13px; color: var(--muted); }
+.upd-new { border-color: #1D9E75; }
+.upd-title { display: flex; gap: 12px; align-items: center; }
+.upd-notes { white-space: pre-wrap; font-size: 13px; background: var(--soft); border-radius: 10px; padding: 10px 12px; max-height: 220px; overflow: auto; }
