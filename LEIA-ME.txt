@@ -1,12 +1,4 @@
-NextNote 1.7.2 - chave de assinatura dentro do projeto (somente o que mudou). Copie para o mesmo caminho do repositorio:
- android-overrides/app/nextnote-release.p12   (ARQUIVO NOVO: a chave. Suba pelo "Upload files" do GitHub)
- tools/patch_android.py
- .github/workflows/build-apk.yml   (tambem tenta o Gradle ate 4 vezes e usa cache)
+NextNote 1.7.2 - mantem a chave antiga (atualiza por cima, sem desinstalar). Somente o que mudou:
+ .github/workflows/build-apk.yml  (Gradle tenta ate 4 vezes + cache; notas da Release)
  README.md e DOCUMENTACAO-PROJETO.md
-
-ORDEM:
-1. Opcoes > Backup no tablet e no celular (desinstalar apaga os dados).
-2. Suba os arquivos acima. Espere o Actions ficar verde.
-3. Desinstale o NextNote antigo, instale o APK novo e restaure o backup.
-4. Dai em diante toda atualizacao entra por cima.
-Guarde uma copia de nextnote-release.p12 fora do GitHub. Sem ela, nao ha como atualizar por cima.
+O tools/patch_android.py NAO precisa ser enviado (voltou a ser igual ao que voce ja tem).

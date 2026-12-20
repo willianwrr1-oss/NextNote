@@ -1,0 +1,108 @@
+name: Gerar APK do NextNote
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      - name: Gravar versão e data da atualização
+        id: stamp
+        run: |
+          CODE=$(node tools/stamp.js)
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Criar o projeto Android
+        run: npx cap add android
+
+      - name: Aplicar ajustes do NextNote (permissões, widgets, assinatura)
+        run: python3 tools/patch_android.py
+
+      - name: Copiar o app para o Android
+        run: npx cap sync android
+
+      - name: Guardar em cache as dependências do Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Compilar o APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          # O Maven Central às vezes responde 429 (muitas requisições). Tenta de novo com espera.
+          ok=0
+          for i in 1 2 3 4; do
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then ok=1; break; fi
+            echo "Tentativa $i falhou; esperando para tentar de novo..."
+            sleep $((i * 60))
+          done
+          [ "$ok" = 1 ]
+
+      - name: Renomear o APK
+        run: |
+          mkdir -p saida
+          cp android/app/build/outputs/apk/debug/app-debug.apk saida/NextNote.apk
+
+      - name: Conferir assinatura e versão
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          {
+            echo "### NextNote ${{ steps.stamp.outputs.name }} (versionCode ${{ steps.stamp.outputs.code }})"
+            echo ''
+            echo 'Assinatura (precisa ser sempre a mesma para o app atualizar por cima):'
+            echo '```'
+            "$BT/apksigner" verify --print-certs saida/NextNote.apk | grep -i "SHA-256" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar o APK na execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: NextNote-APK
+          path: saida/NextNote.apk
+
+      - name: Montar as notas da versão
+        run: |
+          node -e "
+          global.window=global; require('./www/js/stamp.js'); require('./www/js/version.js');
+          const n=(window.APP_INFO.notes||[])[0]||{itens:[]};
+          const out=['NextNote '+n.v,'versionCode: ${{ steps.stamp.outputs.code }}',''].concat(n.itens.map(t=>'- '+t));
+          require('fs').writeFileSync('notas.md', out.join('\n'));
+          "
+
+      - name: Publicar em Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.stamp.outputs.name }}-${{ steps.stamp.outputs.code }}
+          name: NextNote ${{ steps.stamp.outputs.name }}
+          body_path: notas.md
+          files: saida/NextNote.apk
