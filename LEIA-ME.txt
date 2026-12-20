@@ -1,3 +1,3 @@
-Numero da versao agora segue www/js/version.js (nao fica mais em 1.0.0). Copie cada arquivo para o mesmo caminho.
-Este pacote complementa o NextNote-atualizacao-1.7.4 (patch_android.py aqui ja inclui tudo e substitui o do outro pacote).
-Para cada revisao nova, o topo de notes em version.js define o numero.
+Corrige o erro "resource xml/nn_update_paths not found".
+Substitua apenas tools/patch_android.py. Ele agora cria sozinho o xml e o UpdateFileProvider.java se faltarem no repositorio.
+Mesmo assim, confira se o NotesPlugin.java (android-overrides/app/src/main/java/com/willian/nextnote/) foi enviado na versao 1.7.4, senao a atualizacao dentro do app cai no navegador.

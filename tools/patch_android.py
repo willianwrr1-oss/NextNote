@@ -37,6 +37,19 @@ for base, _, files in os.walk(OVR):
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
 
+# 2b) arquivos da atualização dentro do app: criados aqui se não vieram em android-overrides
+#     (assim o build não quebra caso um arquivo novo não tenha sido enviado ao repositório)
+_pkgdir = os.path.join(AND, 'app/src/main/java/com/willian/nextnote')
+os.makedirs(_pkgdir, exist_ok=True)
+_xmldir = os.path.join(AND, 'app/src/main/res/xml')
+os.makedirs(_xmldir, exist_ok=True)
+if not os.path.exists(os.path.join(_xmldir, 'nn_update_paths.xml')):
+    write(os.path.join(_xmldir, 'nn_update_paths.xml'),
+          '<?xml version="1.0" encoding="utf-8"?>\n<paths>\n    <cache-path name="update" path="update/" />\n</paths>\n')
+if not os.path.exists(os.path.join(_pkgdir, 'UpdateFileProvider.java')):
+    write(os.path.join(_pkgdir, 'UpdateFileProvider.java'),
+          'package com.willian.nextnote;\n\nimport androidx.core.content.FileProvider;\n\npublic class UpdateFileProvider extends FileProvider {\n}\n')
+
 # 3) minSdk 29 (Android 10)
 vg = os.path.join(AND, 'variables.gradle')
 s = read(vg)
