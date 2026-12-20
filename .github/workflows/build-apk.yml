@@ -34,7 +34,7 @@ jobs:
         run: |
           CODE=$(node tools/stamp.js)
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "name=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "name=$(node -p "require('./.build-info.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Criar o projeto Android
         run: npx cap add android
