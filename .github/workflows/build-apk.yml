@@ -74,13 +74,19 @@ jobs:
           name: NextNote-APK
           path: saida/NextNote.apk
 
+      - name: Montar as notas da versão
+        run: |
+          node -e "
+          global.window=global; require('./www/js/stamp.js'); require('./www/js/version.js');
+          const n=(window.APP_INFO.notes||[])[0]||{itens:[]};
+          const out=['NextNote '+n.v,'versionCode: ${{ steps.stamp.outputs.code }}',''].concat(n.itens.map(t=>'- '+t));
+          require('fs').writeFileSync('notas.md', out.join('\n'));
+          "
+
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.stamp.outputs.name }}-${{ steps.stamp.outputs.code }}
           name: NextNote ${{ steps.stamp.outputs.name }}
-          body: |
-            NextNote ${{ steps.stamp.outputs.name }}
-            versionCode: ${{ steps.stamp.outputs.code }}
-            Compilado em ${{ github.event.head_commit.timestamp }}
+          body_path: notas.md
           files: saida/NextNote.apk
