@@ -17,7 +17,7 @@
   function clone(o) {
     var c = Object.assign({}, o);
     if (o.pts) c.pts = o.pts.slice();
-    if (o.t === 'ck' || o.t === 'tb') return JSON.parse(JSON.stringify(o));
+    if (o.t === 'ck' || o.t === 'tb' || (G.Smart && G.Smart.is(o.t))) return JSON.parse(JSON.stringify(o));
     return c;
   }
   function pointInPoly(x, y, poly) {
@@ -411,6 +411,7 @@
         var o = page.objs[i], z = null;
         if (o.t === 'ck') z = G.Ck.hit(o, x, y);
         else if (!fromPen && o.t === 'tb') z = G.Tb.hit(o, x, y);
+        else if (!fromPen && G.Smart && G.Smart.is(o.t)) z = G.Smart.hit(o, x, y);
         else if (!fromPen && o.t === 'nd') { var nb = R.bboxOf(o); if (x >= nb.x0 && x <= nb.x1 && y >= nb.y0 && y <= nb.y1) z = { z: 'node' }; }
         if (z) { emit('cktap', o, z); return true; }
       }
@@ -449,6 +450,8 @@
         o.x = X(orig.x); o.y = Y(orig.y); o.fs = orig.fs * s; o.w = orig.w * s;
       } else if (o.t === 'cn') {
         /* ligação: segue as caixas */
+      } else if (G.Smart && G.Smart.is(o.t)) {
+        o.x = X(orig.x); o.y = Y(orig.y); o.sc = (orig.sc || 1) * s;
       } else if (o.t === 'tb') {
         o.x = X(orig.x); o.y = Y(orig.y); o.sc = (orig.sc || 1) * s;
       } else if (o.t === 'nd') {
@@ -503,7 +506,7 @@
       for (var idx = os.length - 1; idx >= 0; idx--) {
         var o = os[idx];
         if (!hitObj(o, x, y, r)) continue;
-        if (o.t === 'ck' || o.t === 'tb' || o.t === 'nd' || o.t === 'cn') continue; /* a borracha não apaga o checklist (use a seleção) */
+        if (o.t === 'ck' || o.t === 'tb' || o.t === 'nd' || o.t === 'cn' || (G.Smart && G.Smart.is(o.t))) continue; /* a borracha não apaga o checklist (use a seleção) */
         if (o.t !== 's' || mode === 'stroke') {
           os.splice(idx, 1); changedAny = true;
           if (er.added.has(o.id)) er.added.delete(o.id); else er.removed.set(o.id, o);
@@ -684,7 +687,7 @@
       var best = null, bestR = 0.4, strokes = [], mn = 8 / view.s;
       for (var j = 0; j < page.objs.length; j++) {
         var t = page.objs[j];
-        if (t === o || t.t === 'ck' || t.t === 'tb' || t.t === 'nd' || t.t === 'cn') continue;
+        if (t === o || t.t === 'ck' || t.t === 'tb' || t.t === 'nd' || t.t === 'cn' || (G.Smart && G.Smart.is(t.t))) continue;
         var b = R.bboxOf(t); if (!b) continue;
         var ow = Math.max(mn, b.x1 - b.x0), oh = Math.max(mn, b.y1 - b.y0);
         var ix = Math.min(x1, b.x1 + (ow - (b.x1 - b.x0)) / 2) - Math.max(x0, b.x0 - (ow - (b.x1 - b.x0)) / 2);
@@ -902,7 +905,7 @@
       renderBase(); tool = 'lasso'; emit('tool', 'lasso'); setSel([o]);
     };
     self.reveal = function (o) {
-      if (o.t === 'tb' || o.t === 'cn') { var rb = R.bboxOf(o); o = { x: rb.x0, y: rb.y0, w: rb.x1 - rb.x0, h: rb.y1 - rb.y0 }; }
+      if (o.t === 'tb' || o.t === 'cn' || (G.Smart && G.Smart.is(o.t))) { var rb = R.bboxOf(o); o = { x: rb.x0, y: rb.y0, w: rb.x1 - rb.x0, h: rb.y1 - rb.y0 }; }
       var a = toScreen(o.x, o.y), b = toScreen(o.x + o.w, o.y + o.h), m = 70;
       if (a.x >= m && b.x <= W - m && a.y >= m + 40 && b.y <= H - m) return;
       var cx = o.x + o.w / 2, cy = o.y + o.h / 2;

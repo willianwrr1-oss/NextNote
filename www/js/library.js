@@ -155,7 +155,7 @@
   }
   function pageEntry(kind, ref, name, doc, i, p) {
     var txt = [], kinds = { tx: 0, s: 0, im: 0 };
-    (p.objs || []).forEach(function (o) { if (o.t === 'tx' && o.txt) txt.push(o.txt); else if (o.t === 'ck' && G.Ck) txt.push(G.Ck.text(o)); else if (o.t === 'tb' && G.Tb) txt.push(G.Tb.text(o)); else if (o.t === 'nd' && o.txt) txt.push(o.txt); });
+    (p.objs || []).forEach(function (o) { if (o.t === 'tx' && o.txt) txt.push(o.txt); else if (o.t === 'ck' && G.Ck) txt.push(G.Ck.text(o)); else if (o.t === 'tb' && G.Tb) txt.push(G.Tb.text(o)); else if (G.Smart && G.Smart.is(o.t)) txt.push(G.Smart.text(o)); else if (o.t === 'nd' && o.txt) txt.push(o.txt); });
     if (p.idx && p.idx.t) txt.push(p.idx.t);
     return { type: 'page', kind: kind, ref: ref, pid: p.id, title: (p.title || '') , where: name + ' · página ' + (i + 1), text: (p.title || '') + ' ' + txt.join(' \n ') + ' ' + (p.pdfText || ''), snippetSrc: txt.join(' · ') || (p.pdfText || ''), tags: p.tags || [], fav: Lib.isPageFav(p.id), p: p, has: (p.objs || []).length };
   }

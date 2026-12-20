@@ -12,6 +12,12 @@
     repo: stamp.repo || null,
     dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
+      { v: '1.7.0', itens: [
+        '19 modelos novos: FMEA de processo, carta X-R, folha de verificação + Pareto, A3, SIPOC, passagem de turno, Gantt, 1:1 com ações, canvas de projeto, linha do tempo, pautado em 2 colunas, fichamento, gráfico X-Y, hexagonal, 3 vistas, planner do dia, hábitos, orçamento e lista de compras',
+        'Cronograma Gantt inteligente (⋯ → Inserir): as barras se reposicionam sozinhas quando datas, durações ou tarefas anteriores mudam; dias úteis, linha de hoje, marcos, avanço e caminho crítico',
+        'Carta de controle X̄-R ou I-MR (⋯ → Inserir): cole as medições e os limites, pontos fora de controle, sequência de 7 e Cp/Cpk são calculados automaticamente',
+        'Tabelas inteligentes (⋯ → Inserir tabela → Tipo): FMEA com RPN = S×O×D colorido, Pareto com ordenação, % acumulado e gráfico, Orçamento com diferença e total'
+      ] },
       { v: '1.6.0', itens: [
         'Configurações do caderno (menu ⋯): modelo de página, margem, espaçamento e cores salvos no caderno; valem para todas as páginas ou só para as novas, sem mexer nas anotações',
         'Espessura e tamanho das ferramentas (caneta, marca-texto, borracha, formas, texto) com campo numérico editável em px, sincronizado com o controle deslizante'

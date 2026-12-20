@@ -133,7 +133,7 @@
       clearTimeout(thumbTimer); thumbTimer = setTimeout(updateThumb, 700);
     });
     eng.on('hist', function () { undoB.disabled = !eng.canUndo(); redoB.disabled = !eng.canRedo(); });
-    eng.on('cktap', function (o, z) { if (o.t === 'tb') G.Tb.editCell(eng, o, z); else if (o.t === 'nd') editNode(o); else G.Ck.tap(eng, o, z); });
+    eng.on('cktap', function (o, z) { if (o.t === 'tb') G.Tb.editCell(eng, o, z); else if (G.Smart.is(o.t)) G.Smart.edit(eng, o, z); else if (o.t === 'nd') editNode(o); else G.Ck.tap(eng, o, z); });
     eng.on('scribble', function () { U.toast('Objeto apagado pelo rabisco. Toque em desfazer para voltar', 3000); });
     eng.on('view', function (v) { zoomLbl.textContent = Math.round(v.s * 100) + '%'; });
     eng.on('tool', function () { refreshTools(); });
@@ -313,9 +313,13 @@
   /* ---------- tabela e fluxograma ---------- */
   function belowY(page) { var bot = 0; G.Render.setCur(page.objs); page.objs.forEach(function (q) { var b = G.Render.bboxOf(q); if (b && b.y1 > bot) bot = b.y1; }); return bot ? bot + 28 : Math.round(page.w * 0.06); }
   function selObj() { var ids = eng.selectedIds ? eng.selectedIds() : []; return ids.length === 1 ? pages[idx].objs.filter(function (q) { return q.id === ids[0]; })[0] : null; }
+  function insertSmart(k) {
+    eng.endText();
+    G.Smart.insert(k, eng, function (o) { var pg = pages[idx]; o.x = Math.round(pg.w * 0.06); o.y = belowY(pg); var wsz = G.Smart.bbox(o); if (wsz.x1 - wsz.x0 > pg.w * 0.88) o.sc = Math.round(pg.w * 0.88 / (wsz.x1 - wsz.x0) * 100) / 100; eng.addObj(o); eng.selectObj(o); });
+  }
   function insertTable() {
     eng.endText();
-    G.Tb.insertDialog(function (t) { var pg = pages[idx]; t.x = Math.round(pg.w * 0.06); t.y = belowY(pg); eng.addObj(t); eng.selectObj(t); });
+    G.Tb.insertDialog(function (t) { var pg = pages[idx]; t.x = Math.round(pg.w * 0.06); t.y = belowY(pg); eng.addObj(t); eng.selectObj(t); }, pages[idx].w);
   }
   function editNode(o) {
     G.Fl.nodeDialog(o, function (v) { eng.ckApply(o, function (t) { t.txt = v.txt; t.k = v.k; t.c = v.c; if (v.k === 'circ') { t.w = t.h = Math.max(t.h, 54); } G.Fl.fitText(t); }); });
@@ -406,6 +410,8 @@
       { icon: 'crop', text: 'Digitalizar documento…', onclick: scanPages },
       pages[idx] && pages[idx].bgImg ? { icon: 'trash', text: 'Remover fundo importado desta página', onclick: removeBgImg } : null,
       { icon: 'layout', text: 'Inserir tabela…', onclick: insertTable },
+      { icon: 'layout', text: 'Inserir cronograma Gantt', onclick: function () { insertSmart('gt'); } },
+      { icon: 'layout', text: 'Inserir carta de controle…', onclick: function () { insertSmart('cc'); } },
       { icon: 'shape', text: 'Inserir caixa de fluxograma…', onclick: insertNode },
       { icon: 'shape', text: 'Criar fluxograma a partir de lista…', onclick: flowFromList },
       { icon: 'check', text: 'Nova página de checklist…', onclick: newChecklistPage },
@@ -643,7 +649,8 @@
       colorB.addEventListener('click', function () {
         var m = U.modal('Cor da seleção', h('div', null, App.swatches(BASIC.concat(PASTEL), null, function (c) { eng.selColor(c); m.close(); })), { cls: 'small' });
       });
-      if (['im', 'ck', 'tb', 'nd', 'cn'].indexOf(info.single) < 0) selBar.appendChild(colorB);
+      if (['im', 'ck', 'tb', 'nd', 'cn', 'gt', 'cc'].indexOf(info.single) < 0) selBar.appendChild(colorB);
+      if (G.Smart.is(info.single)) selBar.appendChild(U.ibtn('layout', 'Editar', function () { var o = selObj(); if (o) G.Smart.edit(eng, o, null); }));
       if (info.single === 'tb') selBar.appendChild(U.ibtn('layout', 'Editar tabela', function () { var o = selObj(); if (o) G.Tb.style(eng, o); }));
       if (info.single === 'nd') { selBar.appendChild(U.ibtn('text', 'Editar caixa', function () { var o = selObj(); if (o) editNode(o); })); selBar.appendChild(U.ibtn('arrow', 'Ligar a outra caixa', function () { var o = selObj(); if (o) G.Fl.connectDialog(eng, o, pages[idx].objs); })); }
       if (info.single === 'cn') selBar.appendChild(U.ibtn('arrow', 'Editar ligação', function () { var o = selObj(); if (o) G.Fl.editCn(eng, o); }));

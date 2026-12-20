@@ -603,6 +603,167 @@
     for (var x = m; x <= W - m; x += sp) for (var yy = y + 20; yy <= H - m; yy += sp) c.fillRect(x - 0.8, yy - 0.8, 1.6, 1.6);
   };
 
+  /* ===== Lote F: modelos novos (qualidade, projetos, estudo, desenho, pessoal) ===== */
+  function bLines(c, W, y0, y1, sp, P, x0, x1) {
+    c.beginPath(); for (var y = y0; y < y1; y += sp) line(c, x0 == null ? 36 : x0, y, x1 == null ? W - 36 : x1, y); stroke(c, P.line, P.lw);
+  }
+  T.pfmea = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'FMEA DE PROCESSO', 'Severidade x Ocorrência x Detecção = RPN', P);
+    y = bFields(c, W, y + 8, ['Processo / Peça', 'Data', 'Equipe', 'Revisão'], P);
+    bTable(c, W, y + 6, H - 36, [1.3, 1.5, 1.4, 0.45, 1.4, 0.45, 1.3, 0.45, 0.6, 1.4, 0.9], ['Etapa', 'Modo de falha', 'Efeito', 'S', 'Causa', 'O', 'Controle atual', 'D', 'RPN', 'Ação recomendada', 'Resp./Prazo'], t.sp || 34, P);
+  };
+  T.xr = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'CARTA DE CONTROLE X-R', 'Média e amplitude por subgrupo', P), m = 36;
+    y = bFields(c, W, y + 8, ['Característica', 'Especificação (LIE / LSE)', 'Processo / Máquina', 'Responsável'], P);
+    var half = (H - 40 - y) / 2 - 12, i;
+    [['X̄ (médias)', y + 4], ['R (amplitudes)', y + 4 + half + 24]].forEach(function (q) {
+      var top = q[1], bx = m + 28, bw = W - 2 * m - 28;
+      txt(c, q[0], m, top + 10, 11, P.accent, '700');
+      c.beginPath(); c.rect(bx, top + 16, bw, half - 16); stroke(c, P.strong, 1);
+      c.beginPath(); for (i = 1; i < 6; i++) line(c, bx, top + 16 + (half - 16) * i / 6, bx + bw, top + 16 + (half - 16) * i / 6);
+      for (i = 1; i < 25; i++) line(c, bx + bw * i / 25, top + 16, bx + bw * i / 25, top + half);
+      stroke(c, P.line, 0.7);
+      c.beginPath(); line(c, bx, top + 16 + (half - 16) / 2, bx + bw, top + 16 + (half - 16) / 2); stroke(c, P.accent, 1.4, [8, 5]);
+      txt(c, 'LSC', m, top + 28, 9, P.soft, '600'); txt(c, 'LM', m + 3, top + 16 + (half - 16) / 2 + 3, 9, P.soft, '600'); txt(c, 'LIC', m, top + half - 2, 9, P.soft, '600');
+    });
+  };
+  T.checksheet = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'FOLHA DE VERIFICAÇÃO E PARETO', 'Conte as ocorrências por tipo de defeito', P), m = 36;
+    y = bFields(c, W, y + 8, ['Produto / Processo', 'Período', 'Turno', 'Responsável'], P);
+    var h2 = Math.round((H - 40 - y) * 0.5);
+    bTable(c, W, y + 6, y + h2, [2.6, 3.6, 0.8, 0.8, 0.9], ['Defeito', 'Contagem (marcas)', 'Total', '%', '% acum.'], t.sp || 28, P);
+    var by = y + h2 + 18, bh = H - 40 - by;
+    c.beginPath(); c.rect(m, by, W - 2 * m, bh); stroke(c, P.strong, 1);
+    c.beginPath(); for (var i = 1; i < 10; i++) line(c, m, by + bh * i / 10, W - m, by + bh * i / 10); stroke(c, P.line, 0.7);
+    c.beginPath(); line(c, m, by + bh * 0.2, W - m, by + bh * 0.2); stroke(c, P.accent, 1.2, [6, 5]); txt(c, '80%', W - m - 28, by + bh * 0.2 - 3, 9, P.soft, '600');
+    txt(c, 'GRÁFICO DE PARETO', m + 8, by + 14, 10, P.accent, '700');
+  };
+  T.a3 = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'RELATÓRIO A3', 'Solução de problemas em uma folha', P), m = 36, cw = (W - 2 * m - 12) / 2, gh = (H - 40 - y - 20) / 3;
+    bFields(c, W, y + 6, [], P);
+    var L = ['1. Contexto / Problema', '2. Situação atual', '3. Meta', '4. Análise de causa raiz', '5. Contramedidas', '6. Plano de ação (quem / quando)', '7. Verificação de resultados', '8. Padronização e lições'];
+    var top = y + 12;
+    for (var i = 0; i < 8; i++) {
+      var col = i < 4 ? 0 : 1, row = i % 4, hh = (H - 40 - top - 3 * 8) / 4;
+      bBox(c, m + col * (cw + 12), top + row * (hh + 8), cw, hh, L[i], P);
+    }
+  };
+  T.sipoc = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'SIPOC', 'Fornecedor · Entrada · Processo · Saída · Cliente', P), m = 36, names = ['S  Fornecedores', 'I  Entradas', 'P  Processo', 'O  Saídas', 'C  Clientes'], gap = 6, cw = (W - 2 * m - gap * 4) / 5;
+    for (var i = 0; i < 5; i++) {
+      var x = m + i * (cw + gap);
+      c.fillStyle = P.dk ? 'rgba(255,255,255,0.07)' : 'rgba(83,74,183,0.12)'; c.fillRect(x, y + 14, cw, 30);
+      txt(c, names[i], x + 8, y + 34, 12, P.accent, '800'); bBox(c, x, y + 14, cw, H - 40 - y - 14, null, P);
+      bLines(c, W, y + 76, H - 50, 34, P, x + 6, x + cw - 6);
+    }
+    for (var k = 0; k < 4; k++) { var ax = m + (k + 1) * (cw + gap) - gap / 2; c.beginPath(); line(c, ax - 4, y + 29, ax + 4, y + 29); stroke(c, P.accent, 1.6); }
+  };
+  T.shift = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'PASSAGEM DE TURNO', 'Registro entre turnos', P);
+    y = bFields(c, W, y + 8, ['Linha / Área', 'Data', 'Turno que sai', 'Turno que entra'], P);
+    var m = 36, hh = (H - 40 - y) / 4 - 8, L = ['Produção e metas do turno', 'Qualidade: refugos, retrabalhos, bloqueios', 'Máquinas: paradas e manutenção', 'Pendências e recados para o próximo turno'];
+    for (var i = 0; i < 4; i++) { bBox(c, m, y + 4 + i * (hh + 8), W - 2 * m, hh, L[i], P); bLines(c, W, y + 4 + i * (hh + 8) + 40, y + 4 + i * (hh + 8) + hh - 2, 28, P, m + 8, W - m - 8); }
+  };
+  T.gantt = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'CRONOGRAMA (GANTT)', 'Tarefas à esquerda, calendário à direita', P), m = 36, nw = Math.round((W - 2 * m) * 0.3), cols = 16, cw = (W - 2 * m - nw) / cols, rh = t.sp || 30, i;
+    y = bFields(c, W, y + 8, ['Projeto', 'Responsável'], P);
+    c.fillStyle = P.dk ? 'rgba(255,255,255,0.07)' : 'rgba(83,74,183,0.09)'; c.fillRect(m, y + 4, W - 2 * m, 28);
+    txt(c, 'Tarefa', m + 6, y + 22, 10, P.text, '700'); txt(c, 'Semana / mês', m + nw + 6, y + 22, 10, P.text, '700');
+    c.beginPath(); for (var yy = y + 32; yy <= H - 36; yy += rh) line(c, m, yy, W - m, yy); stroke(c, P.line, P.lw);
+    c.beginPath(); for (i = 0; i <= cols; i++) line(c, m + nw + i * cw, y + 4, m + nw + i * cw, H - 36); line(c, m, y + 4, m, H - 36); line(c, W - m, y + 4, W - m, H - 36); stroke(c, P.line, 0.8);
+    c.beginPath(); line(c, m + nw, y + 4, m + nw, H - 36); stroke(c, P.strong, 1.4);
+  };
+  T.oneone = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'REUNIÃO 1:1', 'Conversa individual com ações', P), m = 36;
+    y = bFields(c, W, y + 8, ['Com', 'Data'], P);
+    var hh = (H - 40 - y - 16) / 4;
+    bBox(c, m, y + 4, W - 2 * m, hh * 0.8, 'Como estão as coisas? (pessoal e trabalho)', P);
+    bBox(c, m, y + 4 + hh * 0.8 + 8, W - 2 * m, hh * 1.2, 'Assuntos e decisões', P);
+    var ty = y + 4 + hh * 2 + 16; bTable(c, W, ty, H - 36, [4, 1.4, 1.2, 0.7], ['Ação', 'Responsável', 'Prazo', 'OK'], 30, P);
+  };
+  T.pcanvas = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'CANVAS DE PROJETO', 'Por quê, o quê, quem, como, quando, quanto', P), m = 36, g = 8, cw = (W - 2 * m - 2 * g) / 3, top = y + 12, hh = (H - 40 - top - 3 * g) / 4;
+    var L = ['Por quê (justificativa)', 'Objetivo e resultado esperado', 'Escopo (dentro / fora)', 'Entregas', 'Partes interessadas', 'Premissas', 'Restrições', 'Riscos', 'Cronograma e marcos', 'Equipe e responsabilidades', 'Custos e recursos', 'Critérios de sucesso'];
+    for (var i = 0; i < 12; i++) bBox(c, m + (i % 3) * (cw + g), top + Math.floor(i / 3) * (hh + g), cw, hh, L[i], P);
+  };
+  T.timeline = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'LINHA DO TEMPO', 'Marcos em ordem cronológica', P), m = 36, mid = (y + H - 40) / 2 + 20;
+    c.beginPath(); line(c, m, mid, W - m, mid); stroke(c, P.text, 2.4);
+    for (var i = 0; i < 6; i++) {
+      var x = m + 50 + i * ((W - 2 * m - 100) / 5), up = i % 2 === 0;
+      c.beginPath(); c.arc(x, mid, 6, 0, 6.2832); c.fillStyle = P.accent; c.fill();
+      c.beginPath(); line(c, x, mid + (up ? -6 : 6), x, mid + (up ? -70 : 70)); stroke(c, P.strong, 1.2);
+      bBox(c, x - 56, up ? mid - 170 : mid + 70, 112, 100, null, P); txt(c, 'Data', x - 48, (up ? mid - 170 : mid + 70) + 14, 9.5, P.soft, '600');
+    }
+  };
+  T.cols2 = function (c, W, H, t, P) {
+    var sp = t.sp || 28, top = 70, m = 30, mid = W / 2;
+    c.beginPath(); for (var y = top; y < H - 20; y += sp) { line(c, m, y, mid - 12, y); line(c, mid + 12, y, W - m, y); } stroke(c, P.line, P.lw);
+    c.beginPath(); line(c, mid, 40, mid, H - 24); stroke(c, P.strong, 1.2);
+  };
+  T.reading = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'FICHAMENTO DE LEITURA', 'Livro, artigo ou texto', P), m = 36;
+    y = bFields(c, W, y + 8, ['Título', 'Autor', 'Fonte / Ano', 'Páginas lidas'], P);
+    var hh = (H - 40 - y) / 4 - 8, L = ['Ideia central', 'Trechos e citações (com página)', 'Minhas observações e dúvidas', 'Como aplicar / conexões'];
+    for (var i = 0; i < 4; i++) { bBox(c, m, y + 4 + i * (hh + 8), W - 2 * m, hh, L[i], P); bLines(c, W, y + 4 + i * (hh + 8) + 42, y + 4 + i * (hh + 8) + hh - 2, 26, P, m + 8, W - m - 8); }
+  };
+  T.xy = function (c, W, H, t, P) {
+    var sp = t.sp || 20, cx = Math.round(W / 2 / sp) * sp, cy = Math.round(H / 2 / sp) * sp, x, y;
+    c.beginPath(); for (x = cx % sp; x < W; x += sp) line(c, x, 0, x, H); for (y = cy % sp; y < H; y += sp) line(c, 0, y, W, y); stroke(c, P.line, 0.8);
+    c.beginPath(); for (x = cx % (sp * 5); x < W; x += sp * 5) line(c, x, 0, x, H); for (y = cy % (sp * 5); y < H; y += sp * 5) line(c, 0, y, W, y); stroke(c, P.strong, 0.9);
+    c.beginPath(); line(c, 0, cy, W, cy); line(c, cx, 0, cx, H); stroke(c, P.text, 1.8);
+    txt(c, 'x', W - 18, cy - 8, 14, P.text, '700'); txt(c, 'y', cx + 8, 18, 14, P.text, '700');
+  };
+  T.hex = function (c, W, H, t, P) {
+    var s = (t.sp || 24), hh = s * 0.866, row = 0;
+    c.beginPath();
+    for (var y = s; y < H + s; y += hh * 1.5, row++) for (var x = (row % 2 ? hh : 0); x < W + s; x += hh * 2) {
+      for (var k = 0; k < 6; k++) { var a = Math.PI / 6 + k * Math.PI / 3, px = x + s * Math.cos(a) * 0.999, py = y + s * Math.sin(a); if (k) c.lineTo(px, py); else c.moveTo(px, py); }
+      c.closePath();
+    }
+    stroke(c, P.line, 0.9);
+  };
+  T.views3 = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'DESENHO TÉCNICO: 3 VISTAS', 'Vista frontal, lateral e superior (1º diedro)', P), m = 36, sp = 12, i, x, yy;
+    var top = y + 14, bottom = H - 130, mid = top + (bottom - top) / 2 + 6;
+    c.beginPath(); for (x = m; x <= W - m; x += sp) line(c, x, top, x, bottom); for (yy = top; yy <= bottom; yy += sp) line(c, m, yy, W - m, yy); stroke(c, P.line, 0.5);
+    c.beginPath(); line(c, m, mid, W - m, mid); line(c, W / 2, top, W / 2, bottom); stroke(c, P.strong, 1.1, [10, 5]);
+    txt(c, 'FRONTAL', m + 6, top + 14, 10, P.accent, '700'); txt(c, 'LATERAL', W / 2 + 6, top + 14, 10, P.accent, '700'); txt(c, 'SUPERIOR', m + 6, mid + 14, 10, P.accent, '700');
+    c.beginPath(); c.rect(m, top, W - 2 * m, bottom - top); stroke(c, P.text, 1.6);
+    var lh = 90; c.beginPath(); c.rect(m, H - 36 - lh, W - 2 * m, lh); line(c, m + (W - 2 * m) * 0.55, H - 36 - lh, m + (W - 2 * m) * 0.55, H - 36); line(c, m, H - 36 - lh / 2, W - m, H - 36 - lh / 2); stroke(c, P.text, 1.2);
+    ['PEÇA', 'DESENHO Nº', 'ESCALA', 'DATA', 'MATERIAL', 'REV.'].forEach(function (s, k) { txt(c, s, m + 8 + (k % 2) * (W - 2 * m) * 0.55, H - 36 - lh + 14 + Math.floor(k / 2) * 0 + (k >= 2 ? 0 : 0) + (k % 2 ? 0 : 0), 9, P.soft, '600'); });
+  };
+  T.dayplan = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'PLANNER DO DIA', 'Prioridades, horários e anotações', P), m = 36, lw = (W - 2 * m) * 0.58;
+    y = bFields(c, W, y + 8, ['Data', 'Foco do dia'], P);
+    bBox(c, m, y + 4, lw, 120, 'TOP 3 PRIORIDADES', P); for (var i = 0; i < 3; i++) { c.beginPath(); c.rect(m + 10, y + 30 + i * 30, 14, 14); stroke(c, P.strong, 1.1); bLines(c, W, y + 44 + i * 30, y + 45 + i * 30, 30, P, m + 32, m + lw - 10); }
+    bBox(c, m + lw + 10, y + 4, W - 2 * m - lw - 10, 120, 'NÃO ESQUECER', P);
+    var t0 = y + 138; txt(c, 'HORÁRIOS', m, t0 + 4, 10.5, P.accent, '700');
+    var n = Math.floor((H - 40 - t0 - 14) / 30);
+    for (i = 0; i < n; i++) { var yy = t0 + 14 + i * 30; txt(c, (6 + i < 10 ? '0' : '') + (6 + i) + ':00', m, yy + 20, 10, P.soft, '600'); c.beginPath(); line(c, m + 44, yy + 24, W - m, yy + 24); stroke(c, P.line, P.lw); }
+  };
+  T.habit = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'CONTROLE DE HÁBITOS', 'Marque cada dia do mês', P), m = 36, nw = 150, cw = (W - 2 * m - nw) / 31, rh = t.sp || 30, i;
+    y = bFields(c, W, y + 8, ['Mês / Ano'], P);
+    for (i = 1; i <= 31; i++) txt(c, String(i), m + nw + (i - 0.5) * cw, y + 18, 8.5, P.soft, '600', 'center');
+    c.beginPath(); for (var yy = y + 26; yy <= H - 40; yy += rh) line(c, m, yy, W - m, yy); stroke(c, P.line, P.lw);
+    c.beginPath(); for (i = 0; i <= 31; i++) line(c, m + nw + i * cw, y + 26, m + nw + i * cw, yy - rh + 0); line(c, m + nw, y + 26, m + nw, H - 40); stroke(c, P.line, 0.6);
+    txt(c, 'Hábito', m + 4, y + 18, 10, P.text, '700');
+  };
+  T.budget = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'ORÇAMENTO MENSAL', 'Previsto x realizado', P);
+    y = bFields(c, W, y + 8, ['Mês / Ano', 'Renda do mês'], P);
+    bTable(c, W, y + 6, H - 110, [3, 1.3, 1.3, 1.3], ['Categoria', 'Previsto', 'Realizado', 'Diferença'], t.sp || 30, P);
+    bBox(c, 36, H - 98, W - 72, 62, 'RESUMO (receitas - despesas = saldo)', P);
+  };
+  T.shop = function (c, W, H, t, P) {
+    var y = bHead(c, W, 'LISTA DE COMPRAS', 'Marque ao colocar no carrinho', P), m = 36, mid = W / 2 + 4, sp = t.sp || 32;
+    for (var col = 0; col < 2; col++) for (var yy = y + 26; yy < H - 40; yy += sp) {
+      var x = col ? mid : m; c.beginPath(); c.rect(x, yy - 14, 14, 14); stroke(c, P.strong, 1.1);
+      c.beginPath(); line(c, x + 24, yy, x + (mid - m) - 14, yy); stroke(c, P.line, P.lw);
+    }
+  };
+
   var LIST = [
     { id: 'blank', n: 'Em branco', g: 'Páginas', opts: [] },
     { id: 'lines', n: 'Pautado', g: 'Páginas', opts: ['sp', 'mg'], sp: [24, 28, 30, 34, 40], dsp: 30 },
@@ -632,6 +793,25 @@
     { id: 'eisen', n: 'Matriz de prioridades', g: 'Empresa', opts: [] },
     { id: 'kanban', n: 'Quadro Kanban', g: 'Empresa', opts: [] },
     { id: 'flow', n: 'Fluxograma (pontos)', g: 'Empresa', opts: ['sp'], sp: [20, 24, 30], dsp: 24 },
+    { id: 'pfmea', n: 'FMEA de processo', g: 'Qualidade', opts: ['sp'], sp: [28, 34, 42], dsp: 34 },
+    { id: 'xr', n: 'Carta de controle X-R', g: 'Qualidade', opts: [] },
+    { id: 'checksheet', n: 'Folha de verificação + Pareto', g: 'Qualidade', opts: ['sp'], sp: [24, 28, 34], dsp: 28 },
+    { id: 'a3', n: 'Relatório A3', g: 'Qualidade', opts: [] },
+    { id: 'sipoc', n: 'SIPOC', g: 'Qualidade', opts: [] },
+    { id: 'shift', n: 'Passagem de turno', g: 'Qualidade', opts: [] },
+    { id: 'gantt', n: 'Cronograma (Gantt)', g: 'Projetos', opts: ['sp'], sp: [26, 30, 36], dsp: 30 },
+    { id: 'oneone', n: 'Reunião 1:1 com ações', g: 'Projetos', opts: [] },
+    { id: 'pcanvas', n: 'Canvas de projeto', g: 'Projetos', opts: [] },
+    { id: 'timeline', n: 'Linha do tempo', g: 'Projetos', opts: [] },
+    { id: 'cols2', n: 'Pautado em 2 colunas', g: 'Estudo', opts: ['sp'], sp: [24, 28, 32], dsp: 28 },
+    { id: 'reading', n: 'Fichamento de leitura', g: 'Estudo', opts: [] },
+    { id: 'xy', n: 'Gráfico X-Y (eixos)', g: 'Estudo', opts: ['sp'], sp: [16, 20, 26], dsp: 20 },
+    { id: 'hex', n: 'Hexagonal (química)', g: 'Estudo', opts: ['sp'], sp: [20, 24, 30], dsp: 24 },
+    { id: 'views3', n: 'Desenho técnico: 3 vistas', g: 'Desenho técnico', opts: [] },
+    { id: 'dayplan', n: 'Planner do dia (top 3)', g: 'Pessoal', opts: [] },
+    { id: 'habit', n: 'Controle de hábitos', g: 'Pessoal', opts: ['sp'], sp: [26, 30, 36], dsp: 30 },
+    { id: 'budget', n: 'Orçamento mensal', g: 'Pessoal', opts: ['sp'], sp: [26, 30, 36], dsp: 30 },
+    { id: 'shop', n: 'Lista de compras', g: 'Pessoal', opts: ['sp'], sp: [28, 32, 38], dsp: 32 },
     { id: 'calli', n: 'Caligrafia (4 linhas)', g: 'Artes', opts: ['sp'], sp: [14, 18, 20, 26], dsp: 20 },
     { id: 'music', n: 'Pauta musical', g: 'Artes', opts: ['sp'], sp: [9, 11, 13], dsp: 11 }
   ];

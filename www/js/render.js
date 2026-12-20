@@ -7,7 +7,7 @@
   var onImageLoad = null;
 
   var cur = [];
-  function invalidate(o) { bbCache.delete(o); if (G.Ck) G.Ck.drop(o); if (G.Tb) G.Tb.drop(o); }
+  function invalidate(o) { bbCache.delete(o); if (G.Ck) G.Ck.drop(o); if (G.Tb) G.Tb.drop(o); if (G.Smart) G.Smart.drop(o); }
 
   function bboxOf(o) {
     if (o.t === 'cn') return G.Fl.bboxCn(o, cur);
@@ -32,6 +32,8 @@
       x0 = o.x; y0 = o.y; x1 = o.x + o.w; y1 = o.y + o.h;
     } else if (o.t === 'ck') {
       var cb = G.Ck.bbox(o); x0 = cb.x0; y0 = cb.y0; x1 = cb.x1; y1 = cb.y1;
+    } else if (G.Smart && G.Smart.is(o.t)) {
+      var smb = G.Smart.bbox(o); x0 = smb.x0; y0 = smb.y0; x1 = smb.x1; y1 = smb.y1;
     } else if (o.t === 'tb') {
       var tbb = G.Tb.bbox(o); x0 = tbb.x0; y0 = tbb.y0; x1 = tbb.x1; y1 = tbb.y1;
     } else if (o.t === 'nd') {
@@ -256,6 +258,7 @@
       case 'im': drawImageObj(ctx, o); break;
       case 'ck': G.Ck.draw(ctx, o); break;
       case 'tb': G.Tb.draw(ctx, o); break;
+      case 'gt': case 'cc': G.Smart.draw(ctx, o); break;
       case 'nd': G.Fl.drawNode(ctx, o); break;
       case 'cn': G.Fl.drawCn(ctx, o, cur); break;
     }
