@@ -223,13 +223,33 @@
         var d = dims(), prev = App.tplPreview(opts, bgFn(), d.w, d.h, 84);
         var b = h('button', { type: 'button', class: 'tpl-item' + (state.id === it.id ? ' on' : ''), title: it.d || it.n }, prev, h('span', null, it.n));
         b.addEventListener('click', function () { state.id = it.id; onchange(it.id); wrap.querySelectorAll('.tpl-item').forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); });
-        grid.appendChild(b);
+        var cell = h('div', { class: 'tpl-cell' }, b);
+        if (Tpl.hasExample && Tpl.hasExample(it.id)) {
+          var eye = h('button', { type: 'button', class: 'tpl-eye', title: 'Ver exemplo preenchido', 'aria-label': 'Ver exemplo preenchido de ' + it.n, html: I('eye', 16) });
+          eye.addEventListener('click', function (e) { e.stopPropagation(); showTplExample(it, bgFn(), dims()); });
+          cell.appendChild(eye);
+        }
+        grid.appendChild(cell);
       });
     }
     build(); wrap.rebuild = build;
     return wrap;
   }
   App.tplChooser = tplChooser;
+
+  /* exemplo preenchido do modelo: só para visualização */
+  function showTplExample(it, bg, d) {
+    var sc = Math.min(2, 1500 / d.w), cv = h('canvas', { class: 'tpl-ex-cv' });
+    cv.width = Math.round(d.w * sc); cv.height = Math.round(d.h * sc);
+    var c = cv.getContext('2d'); c.scale(sc, sc);
+    var opts = it.opts && it.opts.length ? tplDefaults(it.id) : { id: it.id };
+    try { Tpl.drawExample(c, d.w, d.h, opts, bg || '#ffffff', 0.9 / sc); } catch (e) {}
+    var body = h('div', { class: 'tpl-ex' },
+      h('p', { class: 'muted tpl-ex-note' }, 'Exemplo preenchido, só para visualização. Nada é criado nem alterado ao abrir.'),
+      h('div', { class: 'tpl-ex-frame' }, cv));
+    U.modal('Exemplo: ' + it.n, body, { cls: 'wide', buttons: [{ text: 'Fechar', cls: 'primary' }] });
+  }
+  App.showTplExample = showTplExample;
 
 
   /* controles de espaçamento, margem e cor das linhas (novo caderno e formato da página) */

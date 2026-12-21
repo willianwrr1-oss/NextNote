@@ -512,3 +512,15 @@ select.inp.sm { max-width: 190px; }
 .upd-new { border-color: #1D9E75; }
 .upd-title { display: flex; gap: 12px; align-items: center; }
 .upd-notes { white-space: pre-wrap; font-size: 13px; background: var(--soft); border-radius: 10px; padding: 10px 12px; max-height: 220px; overflow: auto; }
+.upd-prog { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 220px; font-size: 13px; font-weight: 600; }
+.upd-bar { flex: 1; height: 10px; background: var(--soft); border-radius: 6px; overflow: hidden; }
+.upd-bar i { display: block; height: 100%; background: #1D9E75; transition: width .2s; }
+
+/* exemplo preenchido dos modelos */
+.tpl-cell { position: relative; display: flex; }
+.tpl-cell .tpl-item { flex: 1; min-width: 0; }
+.tpl-eye { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line, rgba(0,0,0,.15)); background: var(--card, #fff); color: var(--accent, #534AB7); display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 1px 4px rgba(0,0,0,.18); opacity: .92; }
+.tpl-eye:hover, .tpl-eye:focus-visible { opacity: 1; background: var(--accent, #534AB7); color: #fff; }
+.tpl-ex-note { margin: 0 0 10px; font-size: 13px; }
+.tpl-ex-frame { max-height: 68vh; overflow: auto; border-radius: 10px; background: var(--soft, #f1f3f8); padding: 10px; text-align: center; }
+.tpl-ex-cv { width: auto; max-width: 100%; max-height: calc(66vh - 24px); height: auto; box-shadow: 0 2px 14px rgba(0,0,0,.22); border-radius: 4px; background: #fff; }

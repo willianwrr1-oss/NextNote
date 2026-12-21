@@ -160,3 +160,11 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - **Cantos e borda:** `patch_android.py` gera `wd_bg_r0..4` e `wd_bd_r0..4_w1..3` em `res/drawable`; o código escolhe a forma e aplica a cor. Os layouts `widget_list`, `widget_month` e `widget_quick` ganharam os ids `bd` (borda) e `pad` (margem); o código procura esses ids pelo nome, então um layout antigo não derruba o build.
 - O snapshot dos lembretes para os widgets passou a cobrir 65 dias à frente (`widgets.js`).
 - Java e Gradle não são compilados fora do Actions; a tela de ajustes e os widgets ainda precisam ser vistos no aparelho.
+
+## Exemplos preenchidos dos modelos (v1.7.7)
+
+- No seletor de modelo (Novo caderno e formato da página) cada modelo de trabalho ganhou um botão de olho. Ele abre uma janela só para visualização, com o modelo preenchido com conteúdo fictício em português do Brasil (qualidade industrial: 8D, FMEA, carta X-R, Pareto, Gantt etc.). Nada é criado ou alterado.
+- `js/examples.js`: `Tpl.drawExample(ctx, W, H, tpl, bg)` desenha o modelo normalmente e depois escreve o conteúdo em letra manuscrita. As posições vêm de um gravador de geometria em `js/templates.js` (`Tpl.rec.start/stop`, preenchido por bFields, bBox, bTable e bLines), então o exemplo acompanha o tamanho do papel e a orientação.
+- Cada modelo tem uma função em `EX[id]`; modelos de tabela, campos e caixas usam o auxiliar `std({...})`. Para criar o exemplo de um modelo novo, basta registrar `EX.<id>`; o botão aparece sozinho (`Tpl.hasExample`).
+- Fora do escopo: modelo em branco e layouts de agenda (`ag-*`).
+- Ícone novo `eye` em `js/ui.js`; CSS `.tpl-cell`, `.tpl-eye`, `.tpl-ex-*` em `css/style.css`.

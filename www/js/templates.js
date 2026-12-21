@@ -55,6 +55,10 @@
     };
   }
 
+  /* registro da geometria dos campos, caixas e tabelas (usado pelos exemplos preenchidos) */
+  var REC = null;
+  function rec(o) { if (REC) REC.push(o); }
+
   /* ---------- modelos de página ---------- */
   var T = {};
 
@@ -472,12 +476,14 @@
     for (i = 0; i < labels.length; i++) {
       x = m + (i % 2) * (cw + 20); yy = y + Math.floor(i / 2) * 34;
       txt(c, labels[i], x, yy + 12, 10, P.soft, '600');
+      rec({ k: 'f', label: labels[i], x: x, y: yy + 28, w: cw });
       c.beginPath(); line(c, x, yy + 28, x + cw, yy + 28); stroke(c, P.strong, 0.9);
     }
     return y + Math.ceil(labels.length / 2) * 34 + 6;
   }
   function bBox(c, x, y, w, h, label, P, fill) {
     if (fill) { c.fillStyle = fill; c.fillRect(x, y, w, h); }
+    rec({ k: 'b', x: x, y: y, w: w, h: h, label: label });
     c.beginPath(); c.rect(x, y, w, h); stroke(c, P.strong, 1);
     if (label) txt(c, label, x + 8, y + 16, 10.5, P.accent, '700');
   }
@@ -485,6 +491,7 @@
     var m = 36, tw = W - 2 * m, sum = 0, i, x = m, xs = [m];
     cols.forEach(function (w) { sum += w; });
     cols.forEach(function (w) { x += tw * w / sum; xs.push(x); });
+    rec({ k: 't', xs: xs, y0: y0, y1: y1, rowH: rowH, heads: heads });
     c.fillStyle = P.dk ? 'rgba(255,255,255,0.07)' : 'rgba(83,74,183,0.09)'; c.fillRect(m, y0, tw, 26);
     for (i = 0; i < heads.length; i++) txt(c, heads[i], xs[i] + 6, y0 + 17, 10, P.text, '700');
     c.beginPath();
@@ -605,6 +612,7 @@
 
   /* ===== Lote F: modelos novos (qualidade, projetos, estudo, desenho, pessoal) ===== */
   function bLines(c, W, y0, y1, sp, P, x0, x1) {
+    rec({ k: 'l', y0: y0, y1: y1, sp: sp, x0: x0 == null ? 36 : x0, x1: x1 == null ? W - 36 : x1 });
     c.beginPath(); for (var y = y0; y < y1; y += sp) line(c, x0 == null ? 36 : x0, y, x1 == null ? W - 36 : x1, y); stroke(c, P.line, P.lw);
   }
   T.pfmea = function (c, W, H, t, P) {
@@ -731,7 +739,7 @@
     txt(c, 'FRONTAL', m + 6, top + 14, 10, P.accent, '700'); txt(c, 'LATERAL', W / 2 + 6, top + 14, 10, P.accent, '700'); txt(c, 'SUPERIOR', m + 6, mid + 14, 10, P.accent, '700');
     c.beginPath(); c.rect(m, top, W - 2 * m, bottom - top); stroke(c, P.text, 1.6);
     var lh = 90; c.beginPath(); c.rect(m, H - 36 - lh, W - 2 * m, lh); line(c, m + (W - 2 * m) * 0.55, H - 36 - lh, m + (W - 2 * m) * 0.55, H - 36); line(c, m, H - 36 - lh / 2, W - m, H - 36 - lh / 2); stroke(c, P.text, 1.2);
-    ['PEÇA', 'DESENHO Nº', 'ESCALA', 'DATA', 'MATERIAL', 'REV.'].forEach(function (s, k) { txt(c, s, m + 8 + (k % 2) * (W - 2 * m) * 0.55, H - 36 - lh + 14 + Math.floor(k / 2) * 0 + (k >= 2 ? 0 : 0) + (k % 2 ? 0 : 0), 9, P.soft, '600'); });
+    ['PEÇA', 'DESENHO Nº', 'MATERIAL', 'ESCALA / DATA / REV.'].forEach(function (s, k) { txt(c, s, m + 8 + (k % 2) * (W - 2 * m) * 0.55, H - 36 - lh + 14 + Math.floor(k / 2) * (lh / 2), 9, P.soft, '600'); });
   };
   T.dayplan = function (c, W, H, t, P) {
     var y = bHead(c, W, 'PLANNER DO DIA', 'Prioridades, horários e anotações', P), m = 36, lw = (W - 2 * m) * 0.58;
@@ -879,6 +887,7 @@
 
   G.Tpl = {
     MESES: MESES, DIAS: DIAS, DIAS_C: DIAS_C, PAPERS: PAPERS, LIST: LIST, AGENDA: AGENDA,
+    rec: { start: function () { REC = []; return REC; }, stop: function () { var r = REC; REC = null; return r; } },
     draw: drawTemplate, drawReminderMarks: drawReminderMarks, isDark: isDark, lum: lum,
     agGeom: agGeom, pad: pad, startOfWeek: startOfWeek, weekNumber: weekNumber
   };

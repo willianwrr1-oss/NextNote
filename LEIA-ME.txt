@@ -1,2 +1,5 @@
-Todos os arquivos desta pasta substituem os de mesmo caminho no repositorio. Nenhum e novo.
-Atencao: tools/patch_android.py agora tambem gera os formatos de canto e borda dos widgets. Envie todos os arquivos, inclusive os layouts.
+NextNote 1.7.7 - exemplos preenchidos dos modelos
+
+Suba as pastas e arquivos deste pacote para o repositório, mantendo os caminhos.
+NOVO: www/js/examples.js
+ALTERADOS: www/js/templates.js, app.js, ui.js, version.js, www/css/style.css, www/index.html, DOCUMENTACAO-PROJETO.md

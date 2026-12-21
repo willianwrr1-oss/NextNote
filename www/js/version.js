@@ -12,6 +12,10 @@
     repo: stamp.repo || null,
     dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
+      { v: '1.7.7', itens: [
+        'Cada modelo do seletor de caderno ganhou o botão de olho: abre um exemplo preenchido (conteúdo em português do Brasil, voltado à qualidade industrial), só para visualização',
+        'O exemplo respeita o tamanho do papel, a orientação e a cor de página escolhidos'
+      ] },
       { v: '1.7.6', itens: [
         'Novo caderno sempre abre com a página em branco selecionada, sem lembrar o modelo do caderno anterior',
         'Widgets: tela de ajustes completa, com pré-visualização ao vivo, estilos prontos, tema e cores livres, cantos, borda, tamanhos de texto e título, espaçamentos e opções de conteúdo para cada tipo de widget',
