@@ -15,11 +15,8 @@ public class UpcomingWidget extends WidgetBase {
     void render(Context c, AppWidgetManager m, int id) {
         WidgetTheme t = WidgetTheme.of(c, id);
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_list);
-        frame(rv, t);
-        text(rv, R.id.title, "Próximos " + t.days + " dias", t.text, t.sp(15));
-        text(rv, R.id.empty, "Sem lembretes à frente", t.sub, t.sp(13));
-        text(rv, R.id.plus, "+", t.accent, t.sp(24));
-        rv.setViewVisibility(R.id.plus, t.plus ? android.view.View.VISIBLE : android.view.View.GONE);
+        frame(c, rv, t);
+        header(rv, t, t.days == 1 ? "Hoje e amanhã" : "Próximos " + t.days + " dias", "Sem lembretes à frente");
         rv.setOnClickPendingIntent(R.id.title, NN.openPI(c, id * 10 + 1, "agenda", null, null));
         rv.setOnClickPendingIntent(R.id.plus, NN.openPI(c, id * 10 + 2, "rem", NN.todayKey(), null));
         rv.setRemoteAdapter(R.id.list, service(c, ListService.class, id, "upcoming"));

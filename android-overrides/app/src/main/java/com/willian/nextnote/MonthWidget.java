@@ -30,19 +30,21 @@ public class MonthWidget extends WidgetBase {
     void render(Context c, AppWidgetManager m, int id) {
         WidgetTheme t = WidgetTheme.of(c, id);
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_month);
-        frame(rv, t);
+        frame(c, rv, t);
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.DAY_OF_MONTH, 1);
         cal.add(Calendar.MONTH, WidgetTheme.prefs(c, id).getInt("off", 0));
-        text(rv, R.id.title, MESES[cal.get(Calendar.MONTH)].substring(0, 1).toUpperCase() + MESES[cal.get(Calendar.MONTH)].substring(1) + " " + cal.get(Calendar.YEAR), t.text, t.sp(15));
-        text(rv, R.id.prev, "‹", t.accent, t.sp(24));
-        text(rv, R.id.next, "›", t.accent, t.sp(24));
+        text(rv, R.id.title, MESES[cal.get(Calendar.MONTH)].substring(0, 1).toUpperCase() + MESES[cal.get(Calendar.MONTH)].substring(1) + " " + cal.get(Calendar.YEAR), t.text, t.tsp(15));
+        text(rv, R.id.prev, t.arrows ? "‹" : "", t.accent, t.tsp(24));
+        text(rv, R.id.next, t.arrows ? "›" : "", t.accent, t.tsp(24));
         rv.setOnClickPendingIntent(R.id.prev, nav(c, id, -1));
         rv.setOnClickPendingIntent(R.id.next, nav(c, id, 1));
         rv.setOnClickPendingIntent(R.id.title, nav(c, id, 0));
         int[] dn = {R.id.dn0, R.id.dn1, R.id.dn2, R.id.dn3, R.id.dn4, R.id.dn5, R.id.dn6};
         for (int i = 0; i < 7; i++) {
-            text(rv, dn[i], DIAS[(i + t.weekStart) % 7].substring(0, 1).toUpperCase(), t.sub, t.sp(11));
+            String dname = DIAS[(i + t.weekStart) % 7];
+            dname = t.dnLen >= 3 ? dname.substring(0, 1).toUpperCase() + dname.substring(1, 3) : dname.substring(0, 1).toUpperCase();
+            text(rv, dn[i], dname, t.sub, t.sp(t.dnLen >= 3 ? 10 : 11));
         }
         text(rv, R.id.dnw, t.weeks ? "Sem" : "", t.accent, t.sp(10));
         rv.setViewVisibility(R.id.dnw, t.weeks ? View.VISIBLE : View.INVISIBLE);

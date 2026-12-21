@@ -147,3 +147,16 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 
 ## Número da versão (v1.7.4)
 - Fonte única: primeira entrada de `notes` em `www/js/version.js`. `tools/stamp.js` lê esse número, grava em `www/js/stamp.js` e em `.build-info.json`; o workflow (nome/tag da Release) e `tools/patch_android.py` (versionName) usam o mesmo valor. O `package.json` deixou de mandar. Para lançar uma revisão nova, acrescente uma entrada no topo de `notes`.
+
+## Novo caderno em branco e widgets completos (v1.7.6)
+- **Novo caderno:** o diálogo sempre começa com o modelo "Em branco" (`app.js`, `newNotebookModal`) e criar um caderno não grava mais o modelo como padrão. O "Modelo padrão" de Opções continua valendo para páginas novas dentro de cadernos e para a nota rápida.
+- **Widgets, ajustes por widget** (`WidgetConfigActivity`, abre ao adicionar e ao reconfigurar; no Android 12+ vale também o toque longo no widget → Configurar). As escolhas ficam num arquivo temporário e só valem em Salvar; a pré-visualização no topo acompanha cada mudança.
+  - Estilos prontos: Clássico, Vidro, Papel, Noturno, Minimalista, Alto contraste.
+  - Aparência: tema (auto, claro, escuro, preto, papel, azul noite, grafite, transparente, cor personalizada), cor de fundo livre, cor do texto, cor de destaque (paleta ou #RRGGBB), opacidade, cantos (5 níveis), borda (fina, média, grossa, com cor).
+  - Texto e espaço: tamanho do texto e do título (70% a 160%), espaço entre linhas, margem interna.
+  - Conteúdo: título (mostrar, personalizar, data), botão +, período da agenda, dias à frente (1 a 60), hora, anotação, barra colorida, concluídos, ordem, máximo de linhas; calendário com início da semana, nomes dos dias, número da semana, marcações, fim de semana, dias de outros meses e setas; nota rápida com os 4 botões escolhidos, nomes e intensidade.
+  - "Aplicar a todos os widgets" copia só a aparência; "Restaurar ajustes padrão" limpa tudo (menos o mês que o calendário está mostrando).
+- **Chaves gravadas** (arquivo `wd_<id>`): theme, cbg, txc, accent, opacity, radius, bdw, bdc, szp, tsz, spc, pad, ttlOn, ttlDate, ttl, plus, adays, days, time, note, chip, done, desc, max, byName, wk, dnLen, weeks, dots, wkend, others, arrows, qa1..qa4, labels, tileA. O antigo `size` (0,1,2) ainda é lido.
+- **Cantos e borda:** `patch_android.py` gera `wd_bg_r0..4` e `wd_bd_r0..4_w1..3` em `res/drawable`; o código escolhe a forma e aplica a cor. Os layouts `widget_list`, `widget_month` e `widget_quick` ganharam os ids `bd` (borda) e `pad` (margem); o código procura esses ids pelo nome, então um layout antigo não derruba o build.
+- O snapshot dos lembretes para os widgets passou a cobrir 65 dias à frente (`widgets.js`).
+- Java e Gradle não são compilados fora do Actions; a tela de ajustes e os widgets ainda precisam ser vistos no aparelho.

@@ -24,7 +24,7 @@ public class ListService extends RemoteViewsService {
     }
 
     static final class Row {
-        String left, title, sub, open, key, id;
+        String left, title, sub, open, key, id, sortTime = "";
         boolean done;
         int chip;
     }
@@ -66,12 +66,14 @@ public class ListService extends RemoteViewsService {
                         }
                         rows.add(r);
                     }
+                    if (t.byName) java.util.Collections.sort(rows, (a, b) -> a.title.compareToIgnoreCase(b.title));
+                    cut(t);
                     return;
                 }
                 Calendar now = Calendar.getInstance();
                 String today = NN.key(now);
                 Calendar lim = Calendar.getInstance();
-                lim.add(Calendar.DAY_OF_MONTH, "agenda".equals(kind) ? 0 : t.days);
+                lim.add(Calendar.DAY_OF_MONTH, "agenda".equals(kind) ? t.adays : t.days);
                 String last = NN.key(lim);
                 JSONArray it = snap.optJSONArray("items");
                 for (int i = 0; it != null && i < it.length(); i++) {
@@ -79,22 +81,29 @@ public class ListService extends RemoteViewsService {
                     String d = o.optString("date");
                     boolean done = o.optBoolean("done");
                     if (done && !t.showDone) continue;
-                    if ("agenda".equals(kind)) {
-                        if (!d.equals(today)) continue;
-                    } else if (d.compareTo(today) < 0 || d.compareTo(last) > 0) continue;
+                    if (d.compareTo(today) < 0 || d.compareTo(last) > 0) continue;
                     Row r = new Row();
-                    r.left = "agenda".equals(kind) ? o.optString("time") : d.substring(8, 10) + "/" + d.substring(5, 7) + "  " + o.optString("time");
+                    String dt = d.substring(8, 10) + "/" + d.substring(5, 7);
+                    boolean showDay = !"agenda".equals(kind) || t.adays > 0;
+                    r.left = (showDay ? dt : "") + (showDay && t.time ? "  " : "") + (t.time ? o.optString("time") : "");
+                    r.sortTime = o.optString("time");
                     r.title = (done ? "✓ " : "") + o.optString("title");
-                    r.sub = o.optString("note");
+                    r.sub = t.note ? o.optString("note") : "";
                     r.open = "day";
                     r.key = d;
                     r.done = done;
                     r.chip = t.accent;
                     rows.add(r);
                 }
-                java.util.Collections.sort(rows, (a, b) -> (a.key + a.left).compareTo(b.key + b.left));
+                java.util.Collections.sort(rows, (a, b) -> t.desc ? (b.key + b.sortTime).compareTo(a.key + a.sortTime) : (a.key + a.sortTime).compareTo(b.key + b.sortTime));
+                cut(t);
             } catch (Exception ignored) {
             }
+        }
+
+        /** Limita a quantidade de linhas (0 = sem limite). */
+        void cut(WidgetTheme t) {
+            if (t.maxItems > 0) while (rows.size() > t.maxItems) rows.remove(rows.size() - 1);
         }
 
         @Override
@@ -114,11 +123,16 @@ public class ListService extends RemoteViewsService {
             WidgetTheme t = WidgetTheme.of(c, wid);
             RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_item);
             rv.setInt(R.id.chip, "setBackgroundColor", r.chip);
-            WidgetBase.text(rv, R.id.left, r.left, t.accent, t.sp(12));
+            rv.setViewVisibility(R.id.chip, t.chip ? android.view.View.VISIBLE : android.view.View.GONE);
+            boolean hasLeft = r.left != null && !r.left.isEmpty() && (!"notebooks".equals(kind) || t.time);
+            rv.setViewVisibility(R.id.left, hasLeft ? android.view.View.VISIBLE : android.view.View.GONE);
+            if (hasLeft) WidgetBase.text(rv, R.id.left, r.left, t.accent, t.sp(12));
             WidgetBase.text(rv, R.id.name, r.title, r.done ? t.sub : t.text, t.sp(14));
             boolean hasSub = r.sub != null && !r.sub.isEmpty();
             rv.setViewVisibility(R.id.sub, hasSub ? android.view.View.VISIBLE : android.view.View.GONE);
             if (hasSub) WidgetBase.text(rv, R.id.sub, r.sub, t.sub, t.sp(11));
+            int vp = WidgetBase.px(c, WidgetTheme.ROW_PAD[t.spc]);
+            rv.setViewPadding(R.id.row, 0, vp, 0, vp);
             Intent fill = new Intent();
             fill.putExtra("nn_open", r.open);
             if (r.key != null) fill.putExtra("nn_key", r.key);

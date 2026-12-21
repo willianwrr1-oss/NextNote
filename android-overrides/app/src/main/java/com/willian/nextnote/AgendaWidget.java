@@ -17,11 +17,9 @@ public class AgendaWidget extends WidgetBase {
     void render(Context c, AppWidgetManager m, int id) {
         WidgetTheme t = WidgetTheme.of(c, id);
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_list);
-        frame(rv, t);
-        text(rv, R.id.title, "Hoje · " + titleFor(Calendar.getInstance()), t.text, t.sp(15));
-        text(rv, R.id.empty, "Nada marcado para hoje", t.sub, t.sp(13));
-        text(rv, R.id.plus, "+", t.accent, t.sp(24));
-        rv.setViewVisibility(R.id.plus, t.plus ? android.view.View.VISIBLE : android.view.View.GONE);
+        frame(c, rv, t);
+        String auto = t.adays > 0 ? "Próximos dias" : (t.showDate ? "Hoje · " + titleFor(Calendar.getInstance()) : "Hoje");
+        header(rv, t, auto, t.adays > 0 ? "Nada marcado neste período" : "Nada marcado para hoje");
         rv.setOnClickPendingIntent(R.id.title, NN.openPI(c, id * 10 + 1, "day", NN.todayKey(), null));
         rv.setOnClickPendingIntent(R.id.plus, NN.openPI(c, id * 10 + 2, "rem", NN.todayKey(), null));
         rv.setRemoteAdapter(R.id.list, service(c, ListService.class, id, "agenda"));

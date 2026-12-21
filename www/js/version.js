@@ -12,6 +12,14 @@
     repo: stamp.repo || null,
     dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
+      { v: '1.7.6', itens: [
+        'Novo caderno sempre abre com a página em branco selecionada, sem lembrar o modelo do caderno anterior',
+        'Widgets: tela de ajustes completa, com pré-visualização ao vivo, estilos prontos, tema e cores livres, cantos, borda, tamanhos de texto e título, espaçamentos e opções de conteúdo para cada tipo de widget',
+        'Widgets: opção de aplicar a aparência a todos os widgets de uma vez e botão para restaurar o padrão'
+      ] },
+      { v: '1.7.5', itens: [
+        'Update: se o download interno falhar, o app mostra o motivo em vez de abrir o navegador sozinho; o navegador fica num botão à parte'
+      ] },
       { v: '1.7.4', itens: [
         'Update: o APK agora é baixado dentro do app, com barra de progresso, e o instalador do Android abre direto; só falta confirmar a instalação',
         'O número da versão (tela Update, Sobre e nome das Releases) passa a seguir este histórico, em vez de ficar sempre em 1.0.0'

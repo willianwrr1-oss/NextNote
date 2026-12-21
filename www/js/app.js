@@ -270,7 +270,7 @@
   };
 
   function newNotebookModal() {
-    var S = App.S(), st = { name: 'Caderno ' + (App.meta().notebooks.length + 1), color: COVERS[App.meta().notebooks.length % COVERS.length], tpl: S.tpl, paper: S.paper, orient: S.orient, bg: S.pageBg };
+    var S = App.S(), st = { name: 'Caderno ' + (App.meta().notebooks.length + 1), color: COVERS[App.meta().notebooks.length % COVERS.length], tpl: 'blank', paper: S.paper, orient: S.orient, bg: S.pageBg };
     st.tplo = tplDefaults(st.tpl);
     var name = h('input', { class: 'inp', value: st.name });
     name.addEventListener('input', function () { st.name = name.value; });
@@ -301,7 +301,7 @@
         var nb = { id: G.Store.uid(), name: st.name.trim() || 'Caderno', color: st.color, created: Date.now(), mod: Date.now(), pages: [pg.id], paper: st.paper, orient: st.orient, bg: st.bg, tpl: st.tpl, tplo: tplo };
         G.Store.discardDraft();
         G.Store.beginDraft(nb); G.Store.savePage(pg, true);
-        App.setSetting('tpl', st.tpl); App.setSetting('paper', st.paper); App.setSetting('orient', st.orient); App.setSetting('pageBg', st.bg);
+        App.setSetting('paper', st.paper); App.setSetting('orient', st.orient); App.setSetting('pageBg', st.bg);
         App.save(); App.openNotebook(nb.id);
       } }]
     });

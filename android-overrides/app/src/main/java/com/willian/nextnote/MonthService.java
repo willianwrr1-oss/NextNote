@@ -23,7 +23,8 @@ public class MonthService extends RemoteViewsService {
     static final class Cell {
         int type; // 0 dia, 1 hoje, 2 semana
         String text, key;
-        boolean notes, bell, other;
+        boolean notes, bell, other, weekend;
+
     }
 
     static final class Factory implements RemoteViewsFactory {
@@ -73,6 +74,8 @@ public class MonthService extends RemoteViewsService {
                     x.key = NN.key(d);
                     x.text = String.valueOf(d.get(Calendar.DAY_OF_MONTH));
                     x.other = d.get(Calendar.MONTH) != month;
+                    int dow = d.get(Calendar.DAY_OF_WEEK);
+                    x.weekend = dow == Calendar.SATURDAY || dow == Calendar.SUNDAY;
                     x.type = x.key.equals(today) ? 1 : 0;
                     JSONObject m = marks == null ? null : marks.optJSONObject(x.key);
                     if (m != null && !x.other) {
@@ -109,10 +112,11 @@ public class MonthService extends RemoteViewsService {
                 WidgetBase.text(rv, R.id.num, x.text, t.accent, t.sp(10));
                 return rv;
             }
-            int col = x.type == 1 ? android.graphics.Color.WHITE : (x.other ? WidgetTheme.blend(t.sub, t.bg, 0.5f) : t.text);
-            WidgetBase.text(rv, R.id.num, x.text, col, t.sp(12));
+            int col = x.type == 1 ? android.graphics.Color.WHITE : (x.other ? WidgetTheme.blend(t.sub, t.bg, 0.5f) : (t.wkend && x.weekend ? WidgetTheme.blend(t.accent, t.text, 0.25f) : t.text));
+            boolean hide = x.other && !t.others;
+            WidgetBase.text(rv, R.id.num, hide ? "" : x.text, col, t.sp(12));
             if (x.type == 1) rv.setInt(R.id.circle, "setColorFilter", t.accent);
-            String dots = (x.notes ? "●" : "") + (x.bell ? "●" : "");
+            String dots = !t.dots || hide ? "" : (x.notes ? "●" : "") + (x.bell ? "●" : "");
             WidgetBase.text(rv, R.id.dots, dots.isEmpty() ? " " : dots, x.type == 1 ? android.graphics.Color.WHITE : (x.bell ? android.graphics.Color.parseColor("#F08C1E") : android.graphics.Color.parseColor("#2FA36B")), 6);
             rv.setViewVisibility(R.id.dots, View.VISIBLE);
             Intent fill = new Intent();

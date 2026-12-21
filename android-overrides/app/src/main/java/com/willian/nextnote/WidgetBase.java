@@ -5,8 +5,10 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
@@ -100,9 +102,42 @@ public abstract class WidgetBase extends AppWidgetProvider {
     }
 
     // ---------------------------------------------------------------- ajudantes de desenho
-    static void frame(RemoteViews rv, WidgetTheme t) {
+    static int px(Context c, float dp) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, c.getResources().getDisplayMetrics()));
+    }
+
+    /** Fundo (cor, opacidade, cantos), borda opcional e margem interna do widget. */
+    static void frame(Context c, RemoteViews rv, WidgetTheme t) {
+        int r = t.res.getIdentifier("wd_bg_r" + t.radius, "drawable", t.pkg);
+        if (r != 0) rv.setImageViewResource(R.id.bg, r);
         rv.setInt(R.id.bg, "setColorFilter", t.bg);
         rv.setInt(R.id.bg, "setImageAlpha", t.alpha);
+        int bd = t.res.getIdentifier("bd", "id", t.pkg);
+        if (bd != 0) {
+            int bdr = t.borderW > 0 ? t.res.getIdentifier("wd_bd_r" + t.radius + "_w" + t.borderW, "drawable", t.pkg) : 0;
+            if (bdr != 0) {
+                rv.setImageViewResource(bd, bdr);
+                rv.setInt(bd, "setColorFilter", t.border | 0xFF000000);
+                rv.setInt(bd, "setImageAlpha", Color.alpha(t.border) == 0 ? 255 : Color.alpha(t.border));
+                rv.setViewVisibility(bd, View.VISIBLE);
+            } else {
+                rv.setViewVisibility(bd, View.GONE);
+            }
+        }
+        int pd = t.res.getIdentifier("pad", "id", t.pkg);
+        if (pd != 0) {
+            int p = px(c, WidgetTheme.BOX_PAD[t.pad]);
+            rv.setViewPadding(pd, p, p, p, p);
+        }
+    }
+
+    /** Cabeçalho comum das listas: título (automático ou o escolhido), botão + e mensagem de lista vazia. */
+    static void header(RemoteViews rv, WidgetTheme t, String autoTitle, String empty) {
+        String ttl = !t.title.trim().isEmpty() ? t.title.trim() : autoTitle;
+        text(rv, R.id.title, t.showTitle ? ttl : "", t.text, t.tsp(15));
+        text(rv, R.id.empty, empty, t.sub, t.sp(13));
+        text(rv, R.id.plus, "+", t.accent, t.tsp(24));
+        rv.setViewVisibility(R.id.plus, t.plus ? View.VISIBLE : View.GONE);
     }
 
     static void text(RemoteViews rv, int viewId, String s, int color, float sp) {

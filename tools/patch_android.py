@@ -50,6 +50,18 @@ if not os.path.exists(os.path.join(_pkgdir, 'UpdateFileProvider.java')):
     write(os.path.join(_pkgdir, 'UpdateFileProvider.java'),
           'package com.willian.nextnote;\n\nimport androidx.core.content.FileProvider;\n\npublic class UpdateFileProvider extends FileProvider {\n}\n')
 
+# 2c) formas dos widgets: fundos com cantos de vários raios e bordas de 1 a 3 dp (a cor é aplicada pelo código)
+_drw = os.path.join(AND, 'app/src/main/res/drawable')
+os.makedirs(_drw, exist_ok=True)
+for _i, _r in enumerate([0, 10, 16, 22, 32]):
+    write(os.path.join(_drw, 'wd_bg_r%d.xml' % _i),
+          '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+          '    <solid android:color="#FFFFFF" />\n    <corners android:radius="%ddp" />\n</shape>\n' % _r)
+    for _w in (1, 2, 3):
+        write(os.path.join(_drw, 'wd_bd_r%d_w%d.xml' % (_i, _w)),
+              '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+              '    <stroke android:width="%ddp" android:color="#FFFFFF" />\n    <corners android:radius="%ddp" />\n</shape>\n' % (_w, _r))
+
 # 3) minSdk 29 (Android 10)
 vg = os.path.join(AND, 'variables.gradle')
 s = read(vg)

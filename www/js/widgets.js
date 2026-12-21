@@ -10,7 +10,7 @@
       var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), k = Al.dkey(d), list = Al.forDate(M, k);
       var day = M.days[k], has = !!(day && (day.has || day.touched));
       if (list.length || has) marks[k] = { n: list.length, w: has ? 1 : 0 };
-      if (i >= -1 && i <= 45) list.forEach(function (o) { items.push({ id: o.id, date: k, time: pad(o.h) + ':' + pad(o.mi), title: o.title || 'Lembrete', note: o.note || '', done: !!o.done, rep: o.repeat || 'none' }); });
+      if (i >= -1 && i <= 65) list.forEach(function (o) { items.push({ id: o.id, date: k, time: pad(o.h) + ':' + pad(o.mi), title: o.title || 'Lembrete', note: o.note || '', done: !!o.done, rep: o.repeat || 'none' }); });
     }
     var nbs = M.notebooks.slice().sort(function (a, b) { return (b.mod || 0) - (a.mod || 0); }).slice(0, 16).map(function (n) { return { id: n.id, name: n.name, color: n.color, mod: n.mod || 0, pages: n.pages.length }; });
     return { at: Date.now(), today: Al.dkey(now), items: items, marks: marks, notebooks: nbs };

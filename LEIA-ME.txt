@@ -1,3 +1,2 @@
-Corrige o erro "resource xml/nn_update_paths not found".
-Substitua apenas tools/patch_android.py. Ele agora cria sozinho o xml e o UpdateFileProvider.java se faltarem no repositorio.
-Mesmo assim, confira se o NotesPlugin.java (android-overrides/app/src/main/java/com/willian/nextnote/) foi enviado na versao 1.7.4, senao a atualizacao dentro do app cai no navegador.
+Todos os arquivos desta pasta substituem os de mesmo caminho no repositorio. Nenhum e novo.
+Atencao: tools/patch_android.py agora tambem gera os formatos de canto e borda dos widgets. Envie todos os arquivos, inclusive os layouts.
