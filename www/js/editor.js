@@ -190,9 +190,11 @@
     eng.endText();
     cur.doc.last = idx; cur.doc.mod = Date.now();
     pages.forEach(function (p) { G.Store.savePage(p); });
-    await G.Store.commitDraft();
+    var wasQuick = !!cur.doc.quickDraft;
+    var saved = await G.Store.commitDraft();
+    if (saved && saved !== cur.doc) { cur.doc = saved; cur.ref = saved.id; idx = Math.max(0, saved.pages.indexOf(pages[idx].id)); }
     refreshDraftUI(); updateTitle();
-    U.toast('Caderno salvo');
+    U.toast(wasQuick ? 'Nota salva' : 'Caderno salvo');
   }
   async function closeEditor(fromPop) {
     if (!cur) { ed.classList.add('hidden'); return; }
@@ -201,7 +203,7 @@
       if (!draftHasContent()) { G.Store.discardDraft(); pages = []; }
       else {
         if (fromPop === true) { try { history.pushState({ ed: 1 }, ''); } catch (e) {} }
-        U.modal('Sair sem salvar?', h('p', { class: 'msg' }, 'Este caderno novo ainda não foi salvo. Se sair agora, tudo o que você escreveu nele será perdido.'), {
+        U.modal('Sair sem salvar?', h('p', { class: 'msg' }, (cur.doc.quickDraft ? 'Esta nota ainda não foi salva. Se sair agora, tudo o que você escreveu nela será perdido.' : 'Este caderno novo ainda não foi salvo. Se sair agora, tudo o que você escreveu nele será perdido.')), {
           sticky: true,
           buttons: [
             { text: 'Continuar editando', cls: 'ghost' },

@@ -173,3 +173,8 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 
 - `NotesPlugin.updateCleanup` apaga `cache/update/` (onde fica o `NextNote.apk` baixado). `Upd.init` chama `Native.cleanupUpdate()` a cada abertura do app, então o arquivo some depois da instalação ou se o usuário desistir. Não apaga durante um download em andamento.
 - O download interno e a abertura do instalador já existem desde a 1.7.4; o navegador só abre pelo botão "Baixar pelo navegador" ou quando o app instalado é anterior à 1.7.4.
+
+## Nota rápida como rascunho (v1.7.9)
+
+- `Widgets.quickNote` não grava mais nada ao abrir: cria um caderno rascunho (`quickDraft: true`, só na memória) com uma página. O botão Salvar do editor chama `Store.commitDraft`, que move a página para o caderno "Notas rápidas" (criado se não existir) e devolve o caderno real; o editor passa a apontar para ele (`cur.doc`).
+- Sair sem salvar: sem escrita, descarta em silêncio; com escrita, aparece "Sair sem salvar?" com o texto da nota.

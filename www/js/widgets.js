@@ -23,20 +23,15 @@
   function schedule() { clearTimeout(timer); timer = setTimeout(push, 1500); }
 
   /* ações vindas do sistema */
+  /* nota rápida: nasce como rascunho e só é guardada (no caderno "Notas rápidas") ao tocar em Salvar */
   function quickNote() {
-    var M = G.App.meta(), nb = M.notebooks.filter(function (n) { return n.quick; })[0], S = G.App.S(), pg;
-    if (!nb) {
-      var ps = G.App.paperSize(S.paper, S.orient);
-      pg = G.Store.newPage({ w: ps.w, h: ps.h, bg: S.pageBg, tpl: G.App.tplDefaults(S.tpl) });
-      G.Store.savePage(pg, true);
-      nb = { id: G.Store.uid(), name: 'Notas rápidas', color: '#534AB7', created: Date.now(), mod: Date.now(), pages: [pg.id], paper: S.paper, orient: S.orient, bg: S.pageBg, tpl: S.tpl, tplo: G.App.tplDefaults(S.tpl), quick: true };
-      M.notebooks.push(nb);
-    } else {
-      var d = nb.tplo || G.App.tplDefaults(nb.tpl), ps2 = G.App.paperSize(nb.paper, nb.orient);
-      pg = G.Store.newPage({ w: ps2.w, h: ps2.h, bg: nb.bg, tpl: JSON.parse(JSON.stringify(d)) });
-      G.Store.savePage(pg, true); nb.pages.push(pg.id); nb.last = nb.pages.length - 1;
-    }
-    nb.mod = Date.now(); G.App.save();
+    var M = G.App.meta(), q = M.notebooks.filter(function (n) { return n.quick; })[0], S = G.App.S();
+    var paper = q ? q.paper : S.paper, orient = q ? q.orient : S.orient, bg = q ? q.bg : S.pageBg, tpl = q ? q.tpl : S.tpl;
+    var d = q ? (q.tplo || G.App.tplDefaults(q.tpl)) : G.App.tplDefaults(S.tpl);
+    var ps = G.App.paperSize(paper, orient);
+    var pg = G.Store.newPage({ w: ps.w, h: ps.h, bg: bg, tpl: JSON.parse(JSON.stringify(d)) });
+    var nb = { id: G.Store.uid(), name: 'Nota rápida', color: '#534AB7', created: Date.now(), mod: Date.now(), pages: [pg.id], paper: paper, orient: orient, bg: bg, tpl: tpl, tplo: JSON.parse(JSON.stringify(d)), quickDraft: true };
+    G.Store.discardDraft(); G.Store.beginDraft(nb); G.Store.savePage(pg, true);
     return G.App.openNotebook(nb.id);
   }
   function handleLaunch(a) {

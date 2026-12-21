@@ -103,9 +103,16 @@
   async function commitDraft() {
     if (!draft) return;
     var d = draft; draft = null;
-    meta.notebooks.push(d.nb);
+    var nb = d.nb;
+    if (nb.quickDraft) { /* nota rápida: entra no caderno "Notas rápidas" (cria se não existir) */
+      var q = meta.notebooks.filter(function (n) { return n.quick; })[0];
+      delete nb.quickDraft;
+      if (q) { nb.pages.forEach(function (id) { if (q.pages.indexOf(id) < 0) q.pages.push(id); }); q.last = q.pages.length - 1; q.mod = Date.now(); nb = q; }
+      else { nb.quick = true; nb.name = 'Notas rápidas'; meta.notebooks.push(nb); }
+    } else meta.notebooks.push(nb);
     for (var id of d.ids) { var p = pages.get(id); if (p) await kvSet('p:' + id, JSON.parse(JSON.stringify(p))); }
     await saveMeta(true);
+    return nb;
   }
   function discardDraft() {
     if (!draft) return;
