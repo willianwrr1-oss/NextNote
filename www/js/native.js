@@ -43,6 +43,10 @@
     notifPermission: function () { return call('notifPermission'); },
     takePending: function () { return isApp() ? call('takePending') : Promise.resolve(null); },
     setBars: function (bg, darkIcons) { return isApp() ? call('setBars', { bg: bg, darkIcons: !!darkIcons }).catch(function () {}) : Promise.resolve(); },
+    /* atualização: baixa o APK da Release dentro do app e abre o instalador do Android */
+    installUpdate: function (url) { return call('updateInstall', { url: url }); },
+    cleanupUpdate: function () { return isApp() ? call('updateCleanup').catch(function () {}) : Promise.resolve(); },
+    updateOn: function (fn) { var P = plug(); return P && P.addListener ? P.addListener('updProgress', fn) : null; },
     openUrl: function (url) { if (isApp()) return call('openUrl', { url: url }); G.open(url, '_blank'); return Promise.resolve(); },
     /* reconhecimento de voz do Android */
     speechStart: function (lang) { return call('speechStart', { lang: lang || 'pt-BR' }); },

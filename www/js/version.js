@@ -12,6 +12,9 @@
     repo: stamp.repo || null,
     dev: { nome: 'Willian', contato: 'willian.wrr1@gmail.com' },
     notes: [
+      { v: '1.7.8', itens: [
+        'Update: o APK baixado dentro do app é apagado automaticamente na próxima vez que o app abre (depois de instalar ou de descartar a instalação)'
+      ] },
       { v: '1.7.7', itens: [
         'Cada modelo do seletor de caderno ganhou o botão de olho: abre um exemplo preenchido (conteúdo em português do Brasil, voltado à qualidade industrial), só para visualização',
         'O exemplo respeita o tamanho do papel, a orientação e a cor de página escolhidos'

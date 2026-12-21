@@ -48,6 +48,8 @@
   }
   Upd.tick = function () { if (navigator.onLine !== false && due()) Upd.check('quiet'); };
   Upd.init = function () {
+    /* apaga o APK baixado na atualização anterior (já instalado ou descartado) */
+    try { G.Native.cleanupUpdate(); } catch (e) {}
     Upd.badge(); setTimeout(Upd.tick, 2500);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) Upd.tick(); });
     if (timer) clearInterval(timer); timer = setInterval(Upd.tick, 15 * 60000);
@@ -60,9 +62,29 @@
     if (Upd.pending()) b.appendChild(h('i', { class: 'upd-badge', 'aria-label': 'Atualização disponível', text: '!' }));
   };
 
+  var failed = false;
+  var dl = null; /* progresso do download: {pct, txt} */
   function install(f) {
-    if (G.Native.installUpdate) return G.Native.installUpdate(f.url).catch(function () { return G.Native.openUrl(f.url); });
-    return G.Native.openUrl(f.url);
+    var N = G.Native;
+    if (!(N.isApp && N.isApp() && N.installUpdate)) return N.openUrl(f.url);
+    if (dl) return;
+    dl = { txt: 'Preparando…' }; paintIf();
+    var sub = N.updateOn(function (p) {
+      var pct = p.total > 0 ? Math.round(p.done / p.total * 100) : 0;
+      dl = { pct: pct, txt: 'Baixando… ' + (p.total > 0 ? pct + '%' : fmtSize(p.done)) }; paintIf();
+    });
+    function end() { dl = null; try { if (sub && sub.then) sub.then(function (h) { h.remove(); }); else if (sub && sub.remove) sub.remove(); } catch (e) {} paintIf(); }
+    N.installUpdate(f.url).then(function (r) {
+      end();
+      if (r && r.status === 'need_permission') msg = 'Ative "Permitir desta fonte" para o NextNote na tela que abriu, volte e toque em Atualizar agora de novo.';
+      else msg = 'Download concluído. Confirme a instalação na tela do Android.';
+      paintIf();
+    }).catch(function (e) {
+      end(); failed = true;
+      msg = 'Não foi possível baixar dentro do app: ' + (e && e.message ? e.message : 'erro desconhecido') + '. ' +
+        (/not implemented|unimplemented|not available|não implementado/i.test(String(e && e.message)) ? 'Esta versão instalada ainda não tem o download interno; instale a 1.7.4 ou mais nova uma vez pelo APK e as próximas atualizações serão dentro do app.' : '');
+      paintIf();
+    });
   }
   function paintIf() { if (mainEl && document.body.contains(mainEl) && mainEl.querySelector('.upd-page')) Upd.render(mainEl); }
 
@@ -82,9 +104,10 @@
       box = h('div', { class: 'upd-card upd-new' },
         h('div', { class: 'upd-title' }, h('i', { class: 'upd-badge static', text: '!' }), h('div', null, h('h3', null, 'Nova versão ' + f.version), h('p', { class: 'muted' }, (f.date ? 'Publicada em ' + fmtDT(f.date) : '') + (f.size ? ' · ' + fmtSize(f.size) : '')))),
         f.notes ? h('div', { class: 'upd-notes' }, f.notes) : null,
-        h('p', { class: 'muted', style: 'font-size:12px' }, 'O Android pede a confirmação da instalação. Seus cadernos e ajustes são mantidos, pois a atualização entra por cima da versão atual. Se for a primeira vez, ele pode pedir para permitir instalar apps deste aplicativo.'),
+        h('p', { class: 'muted', style: 'font-size:12px' }, 'O download acontece aqui no app e depois o Android pede a confirmação da instalação. Seus cadernos e ajustes são mantidos, pois a atualização entra por cima da versão atual. Na primeira vez ele pede para permitir instalar atualizações do NextNote.'),
         h('div', { class: 'upd-actions' },
-          h('button', { class: 'btn primary', text: 'Atualizar agora', onclick: function () { install(f); } }),
+          dl ? h('div', { class: 'upd-prog' }, h('div', { class: 'upd-bar' }, h('i', { style: 'width:' + (dl.pct || 3) + '%' })), h('span', null, dl.txt)) : h('button', { class: 'btn primary', text: 'Atualizar agora', onclick: function () { install(f); } }),
+          (failed && !dl ? h('button', { class: 'btn', text: 'Baixar pelo navegador', onclick: function () { G.Native.openUrl(f.url); } }) : null),
           h('button', { class: 'btn', text: 'Agora não', onclick: function () { U.toast('Sem pressa: o selo continua no menu.'); } }),
           pend ? h('button', { class: 'btn ghost', text: 'Ignorar esta versão', onclick: function () { c.skip = f.tag; save(); Upd.badge(); Upd.render(main); } }) : h('button', { class: 'btn ghost', text: 'Voltar a avisar', onclick: function () { c.skip = ''; save(); Upd.badge(); Upd.render(main); } })));
     }

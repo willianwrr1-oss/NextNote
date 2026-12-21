@@ -34,6 +34,11 @@ import com.google.mlkit.vision.digitalink.WritingArea;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import android.provider.MediaStore;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.util.Base64;
 import android.view.Window;
 
@@ -643,5 +648,124 @@ public class NotesPlugin extends Plugin {
         } catch (Exception e) {
             call.reject(e.getMessage());
         }
+    }
+
+    // ------------------------------------------------------------------ atualização do app (APK da Release)
+    private volatile boolean updating = false;
+
+    /** Apaga o APK baixado em atualizações anteriores. Chamado ao abrir o app (depois de instalar ou de descartar). */
+    @PluginMethod
+    public void updateCleanup(PluginCall call) {
+        try {
+            if (!updating) {
+                File dir = new File(getContext().getCacheDir(), "update");
+                File[] fs = dir.listFiles();
+                if (fs != null) for (File f : fs) f.delete();
+            }
+        } catch (Exception ignored) {
+        }
+        call.resolve();
+    }
+
+    /** Baixa o APK dentro do app e abre o instalador do Android (a confirmação final é do sistema). */
+    @PluginMethod
+    public void updateInstall(final PluginCall call) {
+        final String url = call.getString("url", "");
+        if (url == null || !url.startsWith("https://")) {
+            call.reject("Endereço da atualização inválido.");
+            return;
+        }
+        final Context ctx = getContext();
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+                Intent st = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName()));
+                st.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(st);
+                JSObject r = new JSObject();
+                r.put("status", "need_permission");
+                call.resolve(r);
+                return;
+            }
+        } catch (Exception e) {
+            call.reject("Não foi possível abrir a permissão de instalação: " + e.getMessage());
+            return;
+        }
+        if (updating) {
+            call.reject("Já existe um download em andamento.");
+            return;
+        }
+        updating = true;
+        new Thread(() -> {
+            HttpURLConnection con = null;
+            try {
+                String cur = url;
+                for (int hop = 0; hop < 6; hop++) {
+                    con = (HttpURLConnection) new URL(cur).openConnection();
+                    con.setInstanceFollowRedirects(false);
+                    con.setConnectTimeout(20000);
+                    con.setReadTimeout(30000);
+                    con.setRequestProperty("Accept", "application/octet-stream");
+                    int code = con.getResponseCode();
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        String loc = con.getHeaderField("Location");
+                        con.disconnect();
+                        if (loc == null || !loc.startsWith("https://")) throw new Exception("Redirecionamento inválido.");
+                        cur = loc;
+                        continue;
+                    }
+                    if (code != 200) throw new Exception("O servidor respondeu " + code + ".");
+                    break;
+                }
+                final long total = con.getContentLengthLong();
+                File dir = new File(ctx.getCacheDir(), "update");
+                if (!dir.exists()) dir.mkdirs();
+                File[] old = dir.listFiles();
+                if (old != null) for (File f : old) f.delete();
+                File apk = new File(dir, "NextNote.apk");
+                long done = 0;
+                long lastTick = 0;
+                try (InputStream in = con.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        done += n;
+                        long now = System.currentTimeMillis();
+                        if (now - lastTick > 250) {
+                            lastTick = now;
+                            JSObject p = new JSObject();
+                            p.put("done", done);
+                            p.put("total", total);
+                            notifyListeners("updProgress", p);
+                        }
+                    }
+                }
+                if (apk.length() < 1000000L) throw new Exception("O arquivo baixado está incompleto.");
+                PackageInfo pi = ctx.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+                if (pi == null || !ctx.getPackageName().equals(pi.packageName)) {
+                    apk.delete();
+                    throw new Exception("O arquivo baixado não é uma atualização deste app.");
+                }
+                final Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".updates", apk);
+                getActivity().runOnUiThread(() -> {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_VIEW);
+                        i.setDataAndType(uri, "application/vnd.android.package-archive");
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        ctx.startActivity(i);
+                        JSObject r = new JSObject();
+                        r.put("status", "installing");
+                        call.resolve(r);
+                    } catch (Exception e) {
+                        call.reject("Não foi possível abrir o instalador: " + e.getMessage());
+                    }
+                });
+            } catch (final Exception e) {
+                getActivity().runOnUiThread(() -> call.reject(e.getMessage() == null ? "Falha no download." : e.getMessage()));
+            } finally {
+                updating = false;
+                if (con != null) con.disconnect();
+            }
+        }).start();
     }
 }

@@ -168,3 +168,8 @@ App Android híbrido (Capacitor 6, HTML/JS puro) com plugin nativo próprio `Not
 - Cada modelo tem uma função em `EX[id]`; modelos de tabela, campos e caixas usam o auxiliar `std({...})`. Para criar o exemplo de um modelo novo, basta registrar `EX.<id>`; o botão aparece sozinho (`Tpl.hasExample`).
 - Fora do escopo: modelo em branco e layouts de agenda (`ag-*`).
 - Ícone novo `eye` em `js/ui.js`; CSS `.tpl-cell`, `.tpl-eye`, `.tpl-ex-*` em `css/style.css`.
+
+## Limpeza do APK baixado (v1.7.8)
+
+- `NotesPlugin.updateCleanup` apaga `cache/update/` (onde fica o `NextNote.apk` baixado). `Upd.init` chama `Native.cleanupUpdate()` a cada abertura do app, então o arquivo some depois da instalação ou se o usuário desistir. Não apaga durante um download em andamento.
+- O download interno e a abertura do instalador já existem desde a 1.7.4; o navegador só abre pelo botão "Baixar pelo navegador" ou quando o app instalado é anterior à 1.7.4.
